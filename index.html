@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripPick — 바이오헬스 웰니스 맞춤형 여행</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" />
+  <script>
+    (function(){
+      try{
+        var t = localStorage.getItem('trippick-theme');
+        if(t==='dark') document.documentElement.classList.add('dark-mode');
+        else document.documentElement.classList.remove('dark-mode');
+      }catch(e){}
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/app-ui.css" />
+  <!-- ✅ 북마크(찜하기) — 기존 파일 무수정, 오버레이 방식 -->
+  <link rel="stylesheet" href="css/bookmark.css" />
+  <!-- ✅ 웰니스 검색 UI — 글래스모피즘 카드 + 네온 민트 + 리워드 -->
+  <link rel="stylesheet" href="css/wellness-search.css" />
+  <!-- ✅ 인증/대시보드 시스템 — 비로그인 제한 + 온보딩 + 대시보드 -->
+  <link rel="stylesheet" href="css/auth-system.css" />
+  <!-- ✅ 5단계 프리미엄 온보딩 모달 -->
+  <link rel="stylesheet" href="css/onboarding.css" />
+</head>
+<body class="app-mode">
+
+  <!-- ══════════════════════════════════════════
+       📱 상단 상태바 (Top Status Bar) — 항상 고정
+       ══════════════════════════════════════════ -->
+  <header class="app-statusbar" id="appStatusbar">
+    <span class="sb-time" id="sbTime">9:41</span>
+    <a href="#" class="sb-logo" id="sbLogoBtn">
+      <span class="logo-icon">✈</span>
+      <span>Trip<span class="accent">Pick</span></span>
+    </a>
+    <div class="sb-right">
+      <!-- 🪙 코인 뱃지 (로그인 시 표시) -->
+      <div class="sb-coin-badge" id="sbCoinBadge" style="display:none;">
+        <span class="sb-coin-icon">⭐</span>
+        <span class="sb-coin-num" id="sbCoinNum" style="color: rgb(67, 207, 187); font-size: 0.72rem; font-weight: 800;">500</span>
+      </div>
+      <button class="sb-icon-btn sb-notif" id="sbNotif">
+        <i class="fas fa-bell"></i>
+        <span class="notif-badge">3</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+       📱 히어로 섹션 — body 직속 자식 (transform 조상 없음)
+       fixed 포지셔닝이 .app-tab transform에 영향받지 않도록 분리
+       ══════════════════════════════════════════ -->
+  <section class="hero" id="hero" style="transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.75s;">
+    <div class="hero-video-wrap" id="heroVideoWrap">
+      <!--
+        ★ 여행 감성 배경 영상 3개 — Mixkit CC0 라이선스 (저작권 무료)
+           JS crossfade 컨트롤러가 18초마다 순차 크로스페이드
+      -->
+      <!-- 영상 B : 에메랄드빛 투명한 바다 + 하얀 꽃잎 슬로우모션 (Mixkit 3848 720p — CC0, 사람없음) -->
+      <video class="hero-video active" id="heroVidB" autoplay muted loop playsinline preload="auto">
+        <source src="videos/hero-b.mp4" type="video/mp4">
+      </video>
+      <!-- 영상 C : 햇빛 쏟아지는 싱그러운 여름 나무숲 슬로우모션 (Mixkit 1188 720p — CC0, 사람없음) -->
+      <video class="hero-video" id="heroVidC" muted loop playsinline preload="none">
+        <source data-src="videos/hero-c.mp4" type="video/mp4">
+      </video>
+      <!-- 영상 D : 은하수+산 실루엣 신비로운 밤하늘 타임랩스 (Mixkit 4148 720p — CC0, 사람없음) -->
+      <video class="hero-video" id="heroVidD" muted loop playsinline preload="none">
+        <source data-src="videos/hero-d.mp4" type="video/mp4">
+      </video>
+      <!-- CSS 자연 경관 폴백 (영상 로드 전 즉시 표시) -->
+      <div class="hero-nature-fallback"></div>
+      <!-- 텍스트 가독성 최소 오버레이 (하단 그라데이션만) -->
+      <div class="hero-text-guard"></div>
+    </div>
+    <div class="hero-inner header-container">
+      <div class="hero-content" data-aos="fade-right">
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          AI 기반 원클릭이 설계하는 나만의 힐링
+        </div>
+        <h1 class="hero-title">
+          <span class="hero-title-line1 header-title-text">고민은 <span class="gradient-text">TripPick</span>이,</span><br />
+          힐링은 당신이.
+        </h1>
+        <p class="hero-sub">
+          당신의 컨디션에 맞춘 <strong>AI 기반 원클릭 큐레이션.</strong><br />
+          단 한 번의 클릭으로 현재 내 건강 상태와 스트레스 지수에<br />딱 맞춘 최적의 <strong>웰니스 플랜</strong>을 경험하세요.
+        </p>
+        <div class="hero-cta-wrap">
+          <a href="#" class="btn btn-hero-cta" id="heroCta">
+            <i class="fas fa-heartbeat"></i> 내 컨디션으로 웰니스 시작하기
+            <span class="btn-arrow">→</span>
+          </a>
+        </div>
+        <div class="hero-trust">
+          <div class="trust-item">
+            <span class="trust-num" data-target="12">0</span><span class="trust-unit">만+</span>
+            <span class="trust-label">웰니스 케어 완료</span>
+          </div>
+          <div class="trust-sep"></div>
+          <div class="trust-item">
+            <span class="trust-num" data-target="98">0</span><span class="trust-unit">%</span>
+            <span class="trust-label">스트레스 감소 지수</span>
+          </div>
+          <div class="trust-sep"></div>
+          <div class="trust-item">
+            <span class="trust-num" data-target="3">0</span><span class="trust-unit">초</span>
+            <span class="trust-label">평균 분석 시간</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </section><!-- /#hero -->
+
+  <!-- ══════════════════════════════════════════
+       📱 앱 탭 콘텐츠 영역
+       ══════════════════════════════════════════ -->
+  <main class="app-main" id="appMain">
+
+    <!-- ── TAB: 홈 (서비스 소개 + 요금제) ── -->
+    <div class="app-tab" id="tab-home" data-tab="home">
+
+      <!-- 홈 탭 스크롤 콘텐츠 (서비스 소개 + 요금제 등) -->
+      <div id="home-scroll-content">
+
+  <!-- ========== FEATURES ========== -->
+  <section class="features" id="features">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">핵심 기능</span>
+        <h2>내 체력과 컨디션에 맞는<br /><span class="gradient-text">웰니스 여행</span>을 설계하다</h2>
+        <p>TripPick의 6가지 바이오헬스 메커니즘으로<br />당신의 컨디션에 최적화된 힐링 플래닝을 경험하세요.</p>
+      </div>
+      <div class="features-grid">
+
+        <div class="feature-card" data-aos="fade-up" data-delay="0">
+          <div class="feature-icon-wrap icon-blue">
+            <i class="fas fa-sliders-h"></i>
+          </div>
+          <h3>AI 맞춤형 원클릭 큐레이션</h3>
+          <p>장소·날짜·예산은 물론, 사용자의 현재 피로도와 건강 목적을 AI가 분석하여 가장 완벽한 웰니스 플랜을 원클릭으로 즉시 생성합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 건강 컨디션 + 번아웃 지수 필터</li>
+            <li><i class="fas fa-check"></i> 식단 관리 (비건/당뇨 등) 매칭</li>
+            <li><i class="fas fa-check"></i> AI 기반 최적 힐링 코스 생성</li>
+          </ul>
+          <div class="feature-tag">🤖 AI 원클릭 큐레이션</div>
+        </div>
+
+        <div class="feature-card feature-card-highlight" data-aos="fade-up" data-delay="100">
+          <div class="feature-icon-wrap icon-purple">
+            <i class="fas fa-dice"></i>
+          </div>
+          <h3>마인드풀니스 서프라이즈 🎲</h3>
+          <p>지친 일상에서 벗어나 오롯이 회복에만 집중하세요. 예산과 컨디션 점수만 입력하면, 뇌파를 안정시키고 깊은 휴식을 줄 수 있는 최적의 히든 힐링 스팟을 매칭합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 예산 + 컨디션 점수만으로 출발</li>
+            <li><i class="fas fa-check"></i> 뇌파 안정 히든 힐링 스팟 매칭</li>
+            <li><i class="fas fa-check"></i> 심층 휴식 전문 코스 추천</li>
+          </ul>
+          <div class="feature-tag">🎲 마인드풀니스 모드</div>
+  
+        </div>
+
+        <div class="feature-card" data-aos="fade-up" data-delay="200">
+          <div class="feature-icon-wrap icon-green">
+            <i class="fas fa-route"></i>
+          </div>
+          <h3>체력 맞춤형 소모 칼로리 엔진 🚶</h3>
+          <p>코스의 경사도와 예상 소모 칼로리를 자동 계산하고, 사용자 체력 등급에 맞춰 반경 1km 이내 최적의 휴식 경유지를 자동 배치합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 코스 경사도 + 칼로리 자동 계산</li>
+            <li><i class="fas fa-check"></i> 체력 등급별 안전 동선 설계</li>
+            <li><i class="fas fa-check"></i> 최적 휴식 경유지 자동 배치</li>
+          </ul>
+          <div class="feature-tag">🚶 소모 칼로리 엔진</div>
+        </div>
+
+        <div class="feature-card" data-aos="fade-up" data-delay="300">
+          <div class="feature-icon-wrap icon-orange">
+            <i class="fas fa-sync-alt"></i>
+          </div>
+          <h3>릴랙스 모드 Reroll 🔄</h3>
+          <p>여행 중 피로할 때 원터치로 장소를 교체하면, 현재 동선 내에 있는 검증된 스파, 테라피 샵, 조용한 북카페로 실시간 대안을 제공합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 피로 즉각 원터치 장소 교체</li>
+            <li><i class="fas fa-check"></i> 스파 / 테라피 대안 실시간 매칭</li>
+            <li><i class="fas fa-check"></i> 동선 유지하며 힐링 편의 극대화</li>
+          </ul>
+          <div class="feature-tag">🔄 릴랙스 Reroll</div>
+        </div>
+
+        <div class="feature-card" data-aos="fade-up" data-delay="400">
+          <div class="feature-icon-wrap icon-red">
+            <i class="fas fa-shopping-cart"></i>
+          </div>
+          <h3>웰니스 원스톱 케어 🛒</h3>
+          <p>친환경 숙소, 건강식 레스토랑, 명상/요가 프로그램 및 원격 건강 상담 연동 서비스를 한 번에 결제하고 예약 대행합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 친환경 숙소 + 건강식 맛집 연동</li>
+            <li><i class="fas fa-check"></i> 명상/요가 프로그램 원클릭 예약</li>
+            <li><i class="fas fa-check"></i> 원격 건강 상담 연동 지원</li>
+          </ul>
+          <div class="feature-tag">🛒 웰니스 원스톱 케어</div>
+        </div>
+
+        <div class="feature-card" data-aos="fade-up" data-delay="500">
+          <div class="feature-icon-wrap icon-teal">
+            <i class="fas fa-chart-line"></i>
+          </div>
+          <h3>메디-웰니스 검증 (Wellness Check) ✅</h3>
+          <p>실제 방문자들의 '치유', '조용한', '위생적인' 등 건강과 휴식에 관련된 실시간 감성 키워드 일치율을 분석해 안심할 수 있는 장소만 엄선합니다.</p>
+          <ul class="feature-list">
+            <li><i class="fas fa-check"></i> 광고성 리뷰 전면 필터링</li>
+            <li><i class="fas fa-check"></i> 힐링 감성 키워드 실시간 분석</li>
+            <li><i class="fas fa-check"></i> 검증된 웰니스 장소만 엄선</li>
+          </ul>
+          <div class="feature-tag">✅ Wellness Check</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== HOW IT WORKS ========== -->
+  <section class="how-it-works" id="how">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">이용 방법</span>
+        <h2>단 <span class="gradient-text">3단계</span>면 충분해요</h2>
+        <p>복잡한 여행 계획은 이제 TripPick에게 맡기세요</p>
+      </div>
+      <div class="steps-wrapper">
+        <div class="steps-line"></div>
+
+        <!-- STEP 01 : 카드 왼쪽 -->
+        <div class="step" data-aos="fade-right" data-delay="0">
+          <div class="step-content">
+            <div class="step-icon"><i class="fas fa-map-marker-alt"></i></div>
+            <h3>컨디션 & 조건 입력</h3>
+            <p>장소, 날짜, 경비, 동행인원, 테마를 선택하거나 예산만 입력하는 미스터리 모드로 시작하세요.</p>
+            <div class="step-tags">
+              <span>📍 목적지</span>
+              <span>📅 날짜</span>
+              <span>🧠 AI 컨디션 체크</span>
+              <span>🧘 웰니스 테마</span>
+            </div>
+          </div>
+          <div class="step-num">01</div>
+          <div class="step-empty"></div>
+        </div>
+
+        <!-- STEP 02 : 카드 오른쪽 -->
+        <div class="step step-reverse" data-aos="fade-left" data-delay="150">
+          <div class="step-empty"></div>
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <div class="step-icon"><i class="fas fa-magic"></i></div>
+            <h3>웰니스 AI 매칭</h3>
+            <p>TripPick AI가 피로도·건강 목표를 초정밀 분석하여 체력 상태에 딱 맞는 웰니스 코스를 원클릭 3초 만에 자동 생성합니다.</p>
+            <div class="step-tags">
+              <span>🤖 AI 기반 초정밀 분석</span>
+              <span>⚡ 원클릭 3초 매칭</span>
+              <span>✅ Wellness Check</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 03 : 카드 왼쪽 -->
+        <div class="step" data-aos="fade-right" data-delay="300">
+          <div class="step-content">
+            <div class="step-icon"><i class="fas fa-check-circle"></i></div>
+            <h3>케어 확정 & 출발</h3>
+            <p>마음에 안 드는 코스는 릴랙스 Reroll로 교체하고, "케어 확정하기" 버튼으로 모든 웰니스 예약을 한 번에 완료하세요.</p>
+            <div class="step-tags">
+              <span>🔄 릴랙스 Reroll</span>
+              <span>🛒 원스톱 예약</span>
+              <span>🎉 힐링 출발!</span>
+            </div>
+          </div>
+          <div class="step-num">03</div>
+          <div class="step-empty"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== BUDGET TIER TABLE ========== -->
+  <section class="budget-tier-section">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">예산 가이드</span>
+        <h2>내 컨디션에 딱 맞는<br /><span class="gradient-text">웰니스 라이프스타일 등급</span>을 골라보세요</h2>
+        <p>예산과 건강 상태에 따라 어떤 힐링 여행이 가능한지 한눈에 확인하세요</p>
+      </div>
+      <div class="tier-table-wrap" data-aos="fade-up" data-delay="100">
+        <!-- Header -->
+        <div class="tier-table-header">
+          <div class="tier-col tier-col-label">등급</div>
+          <div class="tier-col">예산 범위 <span class="tier-sub">1인 기준</span></div>
+          <div class="tier-col">여행 유형</div>
+          <div class="tier-col">숙소</div>
+          <div class="tier-col">식사</div>
+          <div class="tier-col tier-col-last">추천 코스</div>
+        </div>
+        <!-- Tier 1 -->
+        <div class="tier-row tier-economy" data-aos="fade-up" data-delay="150">
+          <div class="tier-col tier-col-label">
+            <span class="tier-badge tier-badge-economy" style="font-size: 10px;">💚리프레시 가성비형</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-price">20 ~ 30만원</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-type">🌅 당일치기</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">게스트하우스<br/><span class="tier-detail-sub">도미토리 / 캡슐</span></span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">로컬 웰빙 시장 식단<br/><span class="tier-detail-sub">끼니당 ~8,000원</span></span>
+          </div>
+          <div class="tier-col tier-col-last">
+            <div class="tier-tags">
+              <span>🚶 도보 명상 코스</span>
+              <span>🏛️ 전통시장</span>
+              <span>🌳 힐링 명소</span>
+            </div>
+          </div>
+        </div>
+        <!-- Tier 2 -->
+        <div class="tier-row tier-standard" data-aos="fade-up" data-delay="200">
+          <div class="tier-col tier-col-label">
+            <span class="tier-badge tier-badge-standard" style="font-size: 11px;">💙밸런스 케어형</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-price">30 ~ 50만원</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-type">🌙 1박 2일</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">자연 친화 펜션<br/><span class="tier-detail-sub">2~4인실</span></span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">현지 유기농 맛집<br/><span class="tier-detail-sub">끼니당 ~15,000원</span></span>
+          </div>
+          <div class="tier-col tier-col-last">
+            <div class="tier-tags">
+              <span>🚌 대중교통</span>
+              <span>🌿 산책로 코스</span>
+              <span>🎡 자연 힐링 명소</span>
+            </div>
+          </div>
+        </div>
+        <!-- Tier 3 -->
+        <div class="tier-row tier-comfort" data-aos="fade-up" data-delay="250">
+          <div class="tier-col tier-col-label">
+            <span class="tier-badge tier-badge-comfort">🟣치유 몰입형</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-price">50 ~ 200만원</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-type">🌙🌙 2박 3일</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">스파/온천 포함 비즈니스 호텔<br/><span class="tier-detail-sub">조식 포함 가능</span></span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">디톡스 맞춤형 식단<br/><span class="tier-detail-sub">끼니당 ~25,000원</span></span>
+          </div>
+          <div class="tier-col tier-col-last">
+            <div class="tier-tags">
+              <span>🚗 렌터카</span>
+              <span>🧖 테라피 액티비티</span>
+              <span>🧘 힐링 스포츠</span>
+            </div>
+          </div>
+        </div>
+        <!-- Tier 4 -->
+        <div class="tier-row tier-premium" data-aos="fade-up" data-delay="300">
+          <div class="tier-col tier-col-label">
+            <span class="tier-badge tier-badge-premium" style="font-size: 11px;">🟠메디컬 웰니스형</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-price">200 ~ 300만원</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-type">🌙🌙🌙 3박 4일</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">특급 웰니스 리조트<br/><span class="tier-detail-sub">오션뷰 / 스위트</span></span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">영양학 기반 파인다이닝<br/><span class="tier-detail-sub">끼니당 ~50,000원</span></span>
+          </div>
+          <div class="tier-col tier-col-last">
+            <div class="tier-tags">
+              <span>🧘 프라이빗 요가</span>
+              <span>🏥 종합 검진 연동</span>
+              <span>🏊 웰니스 리조트</span>
+            </div>
+          </div>
+        </div>
+        <!-- Tier 5 -->
+        <div class="tier-row tier-luxury" data-aos="fade-up" data-delay="350">
+          <div class="tier-col tier-col-label">
+            <span class="tier-badge tier-badge-luxury">👑 럭셔리</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-price">300만원 이상</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-type">✨ 프리미엄 투어</span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">럭셔리 리조트<br/><span class="tier-detail-sub">프라이빗 빌라</span></span>
+          </div>
+          <div class="tier-col">
+            <span class="tier-detail">미슐랭 레스토랑<br/><span class="tier-detail-sub">풀코스 다이닝</span></span>
+          </div>
+          <div class="tier-col tier-col-last">
+            <div class="tier-tags">
+              <span>🚢 크루즈</span>
+              <span>🌟 미슐랭</span>
+              <span>🎭 VIP 체험</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 등급 인디케이터 바 -->
+      <div class="tier-indicator-wrap" data-aos="fade-up" data-delay="400">
+        <div class="tier-indicator-label">
+          <span>💚 컨디션이 높아질수록</span>
+          <span>더 깊은 웰니스 케어 ✨</span>
+        </div>
+        <div class="tier-indicator-bar">
+          <div class="tib-seg tib-economy">리프레시</div>
+          <div class="tib-seg tib-standard">밸런스</div>
+          <div class="tib-seg tib-comfort">치유 몰입</div>
+          <div class="tib-seg tib-premium">메디컬</div>
+          <div class="tib-seg tib-luxury">럭셔리</div>
+        </div>
+        <div class="tier-indicator-range">
+          <span>20만원</span>
+          <span>30만원</span>
+          <span>50만원</span>
+          <span>200만원</span>
+          <span>300만원+</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== INTERACTIVE DEMO ========== -->
+  <section class="demo-section" id="demo">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">인터랙티브 데모</span>
+        <h2>직접 <span class="gradient-text">체험</span>해보세요</h2>
+        <p>예산을 설정하면 그에 맞는 실제 코스가 생성됩니다</p>
+      </div>
+      <div class="demo-wrapper">
+        <div class="demo-panel" data-aos="fade-right">
+          <h3>✈️ 여행 플래너</h3>
+
+          <!-- ══════════════════════════════════════
+               📊 실시간 예산 대시보드
+               인원·이동수단 선택에 따라 즉시 갱신
+               ══════════════════════════════════════ -->
+          <div class="budget-dashboard" id="budget-dashboard">
+            <div class="bd-header">
+              <span class="bd-title">📊 실시간 예상 경비</span>
+              <span class="bd-person-badge" id="bd-person-badge">1인 기준</span>
+            </div>
+            <div class="bd-rows">
+              <div class="bd-row">
+                <span class="bd-label"><i class="fas fa-train"></i> 교통비 (왕복)</span>
+                <span class="bd-val" id="bd-transport">₩ —</span>
+              </div>
+              <div class="bd-row">
+                <span class="bd-label"><i class="fas fa-utensils"></i> 식비 · 카페</span>
+                <span class="bd-val" id="bd-food">₩ —</span>
+              </div>
+              <div class="bd-row">
+                <span class="bd-label"><i class="fas fa-bed"></i> 숙박비</span>
+                <span class="bd-val" id="bd-accom">₩ —</span>
+              </div>
+              <div class="bd-row bd-row-total">
+                <span class="bd-label"><i class="fas fa-fire"></i> 예상 총 경비</span>
+                <span class="bd-val bd-total" id="bd-grand">₩ —</span>
+              </div>
+            </div>
+            <div class="bd-bar-wrap">
+              <div class="bd-bar-track">
+                <div class="bd-bar-seg bd-seg-transport" id="bd-seg-transport" style="width:0%"></div>
+                <div class="bd-bar-seg bd-seg-food"      id="bd-seg-food"      style="width:0%"></div>
+                <div class="bd-bar-seg bd-seg-accom"     id="bd-seg-accom"     style="width:0%"></div>
+              </div>
+              <div class="bd-bar-legend">
+                <span><i class="bd-dot bd-dot-transport"></i>교통</span>
+                <span><i class="bd-dot bd-dot-food"></i>식비</span>
+                <span><i class="bd-dot bd-dot-accom"></i>숙박</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="demo-form">
+
+            <!-- ── 출발지 / 목적지 한 줄 레이아웃 ── -->
+            <div class="form-group">
+              <label>🗺️ 출발지 · 목적지</label>
+              <div class="plan-route-row">
+                <!-- 출발지 -->
+                <div class="plan-route-field" id="plan-origin-field" data-modal="plan-origin-modal" role="button" tabindex="0" aria-label="출발지 선택">
+                  <i class="fas fa-circle plan-route-dot plan-dot-origin"></i>
+                  <div class="date-field-text">
+                    <span class="date-field-label">출발지</span>
+                    <span class="date-field-val placeholder" id="plan-origin-display">선택</span>
+                  </div>
+                  <i class="fas fa-chevron-down plan-route-arrow"></i>
+                </div>
+                <!-- 스왑 버튼 -->
+                <button class="plan-swap-btn" id="plan-swap-btn" aria-label="출발지와 목적지 교환" title="출발지↔목적지 교환">
+                  <i class="fas fa-exchange-alt"></i>
+                </button>
+                <!-- 목적지 -->
+                <div class="plan-route-field" id="plan-dest-field" data-modal="plan-dest-modal" role="button" tabindex="0" aria-label="목적지 선택">
+                  <i class="fas fa-map-marker-alt plan-route-dot plan-dot-dest"></i>
+                  <div class="date-field-text">
+                    <span class="date-field-label">목적지</span>
+                    <span class="date-field-val placeholder" id="plan-dest-display">선택</span>
+                  </div>
+                  <i class="fas fa-chevron-down plan-route-arrow"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- 목적지 form-group 숨김처리 (한 줄로 통합됨) -->
+            <div class="form-group" style="display:none;"><!-- 구 목적지 단독 form-group 제거됨 -->
+
+              <!-- 나라 선택 + 지역 패널 — 모달로 대체, DOM 유지(JS 호환) 후 숨김 -->
+              <div class="country-selector" style="display:none;">
+                <div class="country-selector-label">🌍 나라 선택</div>
+                <div class="country-grid" id="country-grid">
+                  <button class="country-btn active" data-country="한국">
+                    <span class="country-flag">🇰🇷</span>
+                    <span class="country-name">대한민국</span>
+                  </button>
+                  <button class="country-btn" data-country="일본">
+                    <span class="country-flag">🇯🇵</span>
+                    <span class="country-name">일본</span>
+                  </button>
+                  <button class="country-btn" data-country="미국">
+                    <span class="country-flag">🇺🇸</span>
+                    <span class="country-name">미국</span>
+                  </button>
+                  <button class="country-btn" data-country="프랑스">
+                    <span class="country-flag">🇫🇷</span>
+                    <span class="country-name">프랑스</span>
+                  </button>
+                  <button class="country-btn" data-country="이탈리아">
+                    <span class="country-flag">🇮🇹</span>
+                    <span class="country-name">이탈리아</span>
+                  </button>
+                  <button class="country-btn" data-country="스페인">
+                    <span class="country-flag">🇪🇸</span>
+                    <span class="country-name">스페인</span>
+                  </button>
+                  <button class="country-btn" data-country="태국">
+                    <span class="country-flag">🇹🇭</span>
+                    <span class="country-name">태국</span>
+                  </button>
+                  <button class="country-btn" data-country="베트남">
+                    <span class="country-flag">🇻🇳</span>
+                    <span class="country-name">베트남</span>
+                  </button>
+                  <button class="country-btn" data-country="싱가포르">
+                    <span class="country-flag">🇸🇬</span>
+                    <span class="country-name">싱가포르</span>
+                  </button>
+                  <button class="country-btn" data-country="호주">
+                    <span class="country-flag">🇦🇺</span>
+                    <span class="country-name">호주</span>
+                  </button>
+                  <button class="country-btn" data-country="영국">
+                    <span class="country-flag">🇬🇧</span>
+                    <span class="country-name">영국</span>
+                  </button>
+                  <button class="country-btn" data-country="튀르키예">
+                    <span class="country-flag">🇹🇷</span>
+                    <span class="country-name">튀르키예</span>
+                  </button>
+                  <button class="country-btn" data-country="스위스">
+                    <span class="country-flag">🇨🇭</span>
+                    <span class="country-name">스위스</span>
+                  </button>
+                  <button class="country-btn" data-country="그리스">
+                    <span class="country-flag">🇬🇷</span>
+                    <span class="country-name">그리스</span>
+                  </button>
+                  <button class="country-btn" data-country="포르투갈">
+                    <span class="country-flag">🇵🇹</span>
+                    <span class="country-name">포르투갈</span>
+                  </button>
+                  <button class="country-btn" data-country="캐나다">
+                    <span class="country-flag">🇨🇦</span>
+                    <span class="country-name">캐나다</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- STEP 2: 지역 선택 패널 — 모달로 대체, DOM 유지(JS 호환) 후 숨김 -->
+              <div class="dest-region-panel" id="dest-region-panel" style="display:none;">
+
+                <!-- 🇰🇷 대한민국 -->
+                <div class="region-block active" data-country="한국">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🏙️ 특별·광역시 <span class="dest-group-badge">7개 도시</span></div>
+                    <div class="chip-group" id="destination-chips">
+                      <span class="chip chip-city" data-val="서울">🏛️<span>서울</span></span>
+                      <span class="chip chip-city" data-val="인천">✈️<span>인천</span></span>
+                      <span class="chip chip-city" data-val="대전">🌳<span>대전</span></span>
+                      <span class="chip chip-city" data-val="대구">🍎<span>대구</span></span>
+                      <span class="chip chip-city" data-val="광주">🎨<span>광주</span></span>
+                      <span class="chip chip-city" data-val="울산">🏭<span>울산</span></span>
+                      <span class="chip chip-city" data-val="부산">🌊<span>부산</span></span>
+                    </div>
+                  </div>
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🌿 주요 여행지 <span class="dest-group-badge">✨ POPULAR</span></div>
+                    <div class="chip-group" id="destination-chips-2">
+                      <span class="chip chip-spot" data-val="제주도">🏝️ 제주도</span>
+                      <span class="chip chip-spot" data-val="강릉">🌊 강릉</span>
+                      <span class="chip chip-spot" data-val="경주">🏛️ 경주</span>
+                      <span class="chip chip-spot" data-val="전주">🍜 전주</span>
+                      <span class="chip chip-spot" data-val="여수">🌅 여수</span>
+                      <span class="chip chip-spot" data-val="속초">🏔️ 속초</span>
+                      <span class="chip chip-spot" data-val="수원">🏰 수원</span>
+                      <span class="chip chip-spot" data-val="춘천">🌲 춘천</span>
+                      <span class="chip chip-spot" data-val="통영">⛵ 통영</span>
+                      <span class="chip chip-spot" data-val="포항">🦞 포항</span>
+                      <span class="chip chip-spot" data-val="남해">🌸 남해</span>
+                      <span class="chip chip-spot" data-val="거제">🏖️ 거제</span>
+                      <span class="chip chip-spot" data-val="가평">🏕️ 가평</span>
+                      <span class="chip chip-spot" data-val="담양">🎋 담양</span>
+                      <span class="chip chip-spot" data-val="강화도">🌾 강화도</span>
+                      <span class="chip chip-spot" data-val="평창">⛷️ 평창</span>
+                    </div>
+                  </div>
+                  <div class="dest-custom-wrap" id="dest-custom-wrap">
+                    <input type="text" class="dest-custom-input" id="dest-custom-input" placeholder="✏️ 직접 입력 (예: 안동, 보령…)" maxlength="12" autocomplete="off" />
+                    <button class="dest-custom-btn" id="dest-custom-btn">추가</button>
+                  </div>
+                  <div id="dest-custom-chips" class="chip-group chip-group-custom"></div>
+                </div>
+
+                <!-- 🇯🇵 일본 -->
+                <div class="region-block" data-country="일본">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🗾 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="일본">
+                      <span class="chip chip-spot" data-val="도쿄">🗼 도쿄</span>
+                      <span class="chip chip-spot" data-val="오사카">🏯 오사카</span>
+                      <span class="chip chip-spot" data-val="교토">⛩️ 교토</span>
+                      <span class="chip chip-spot" data-val="후쿠오카">🍜 후쿠오카</span>
+                      <span class="chip chip-spot" data-val="삿포로">❄️ 삿포로</span>
+                      <span class="chip chip-spot" data-val="나고야">🏙️ 나고야</span>
+                      <span class="chip chip-spot" data-val="나라">🦌 나라</span>
+                      <span class="chip chip-spot" data-val="오키나와">🏝️ 오키나와</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇺🇸 미국 -->
+                <div class="region-block" data-country="미국">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🗽 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="미국">
+                      <span class="chip chip-spot" data-val="뉴욕">🗽 뉴욕</span>
+                      <span class="chip chip-spot" data-val="로스앤젤레스">🎬 LA</span>
+                      <span class="chip chip-spot" data-val="샌프란시스코">🌉 샌프란시스코</span>
+                      <span class="chip chip-spot" data-val="라스베이거스">🎰 라스베이거스</span>
+                      <span class="chip chip-spot" data-val="하와이">🌺 하와이</span>
+                      <span class="chip chip-spot" data-val="시카고">🏙️ 시카고</span>
+                      <span class="chip chip-spot" data-val="마이애미">🏖️ 마이애미</span>
+                      <span class="chip chip-spot" data-val="시애틀">☕ 시애틀</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇫🇷 프랑스 -->
+                <div class="region-block" data-country="프랑스">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🥐 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="프랑스">
+                      <span class="chip chip-spot" data-val="파리">🗼 파리</span>
+                      <span class="chip chip-spot" data-val="니스">🌊 니스</span>
+                      <span class="chip chip-spot" data-val="리옹">🍷 리옹</span>
+                      <span class="chip chip-spot" data-val="마르세유">⛵ 마르세유</span>
+                      <span class="chip chip-spot" data-val="보르도">🍾 보르도</span>
+                      <span class="chip chip-spot" data-val="몽생미셸">🏰 몽생미셸</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇮🇹 이탈리아 -->
+                <div class="region-block" data-country="이탈리아">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🍕 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="이탈리아">
+                      <span class="chip chip-spot" data-val="로마">🏛️ 로마</span>
+                      <span class="chip chip-spot" data-val="피렌체">🎨 피렌체</span>
+                      <span class="chip chip-spot" data-val="베네치아">🚣 베네치아</span>
+                      <span class="chip chip-spot" data-val="밀라노">👗 밀라노</span>
+                      <span class="chip chip-spot" data-val="나폴리">🍕 나폴리</span>
+                      <span class="chip chip-spot" data-val="아말피">🌊 아말피</span>
+                      <span class="chip chip-spot" data-val="시칠리아">🌋 시칠리아</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇪🇸 스페인 -->
+                <div class="region-block" data-country="스페인">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">💃 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="스페인">
+                      <span class="chip chip-spot" data-val="바르셀로나">🏟️ 바르셀로나</span>
+                      <span class="chip chip-spot" data-val="마드리드">🎭 마드리드</span>
+                      <span class="chip chip-spot" data-val="세비야">💃 세비야</span>
+                      <span class="chip chip-spot" data-val="그라나다">🏰 그라나다</span>
+                      <span class="chip chip-spot" data-val="발렌시아">🍊 발렌시아</span>
+                      <span class="chip chip-spot" data-val="이비자">🎵 이비자</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇹🇭 태국 -->
+                <div class="region-block" data-country="태국">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🌴 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="태국">
+                      <span class="chip chip-spot" data-val="방콕">🛕 방콕</span>
+                      <span class="chip chip-spot" data-val="치앙마이">🐘 치앙마이</span>
+                      <span class="chip chip-spot" data-val="푸켓">🏖️ 푸켓</span>
+                      <span class="chip chip-spot" data-val="코사무이">🌺 코사무이</span>
+                      <span class="chip chip-spot" data-val="파타야">🌊 파타야</span>
+                      <span class="chip chip-spot" data-val="끄라비">🧗 끄라비</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇻🇳 베트남 -->
+                <div class="region-block" data-country="베트남">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🍜 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="베트남">
+                      <span class="chip chip-spot" data-val="하노이">🏛️ 하노이</span>
+                      <span class="chip chip-spot" data-val="호치민">🛵 호치민</span>
+                      <span class="chip chip-spot" data-val="다낭">🌊 다낭</span>
+                      <span class="chip chip-spot" data-val="호이안">🏮 호이안</span>
+                      <span class="chip chip-spot" data-val="나트랑">🏖️ 나트랑</span>
+                      <span class="chip chip-spot" data-val="달랏">🌸 달랏</span>
+                      <span class="chip chip-spot" data-val="푸꾸옥">🏝️ 푸꾸옥</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇸🇬 싱가포르 -->
+                <div class="region-block" data-country="싱가포르">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🦁 주요 지구 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="싱가포르">
+                      <span class="chip chip-spot" data-val="마리나베이">🌃 마리나베이</span>
+                      <span class="chip chip-spot" data-val="오차드">🛍️ 오차드</span>
+                      <span class="chip chip-spot" data-val="센토사">🎡 센토사</span>
+                      <span class="chip chip-spot" data-val="차이나타운">🏮 차이나타운</span>
+                      <span class="chip chip-spot" data-val="클락키">🍹 클락키</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇦🇺 호주 -->
+                <div class="region-block" data-country="호주">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🦘 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="호주">
+                      <span class="chip chip-spot" data-val="시드니">🌉 시드니</span>
+                      <span class="chip chip-spot" data-val="멜버른">☕ 멜버른</span>
+                      <span class="chip chip-spot" data-val="브리즈번">🌞 브리즈번</span>
+                      <span class="chip chip-spot" data-val="골드코스트">🏄 골드코스트</span>
+                      <span class="chip chip-spot" data-val="케언즈">🐠 케언즈</span>
+                      <span class="chip chip-spot" data-val="퍼스">🌅 퍼스</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇬🇧 영국 -->
+                <div class="region-block" data-country="영국">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">☂️ 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="영국">
+                      <span class="chip chip-spot" data-val="런던">🎡 런던</span>
+                      <span class="chip chip-spot" data-val="에든버러">🏰 에든버러</span>
+                      <span class="chip chip-spot" data-val="옥스퍼드">🎓 옥스퍼드</span>
+                      <span class="chip chip-spot" data-val="바스">🛁 바스</span>
+                      <span class="chip chip-spot" data-val="맨체스터">⚽ 맨체스터</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇹🇷 튀르키예 -->
+                <div class="region-block" data-country="튀르키예">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🕌 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="튀르키예">
+                      <span class="chip chip-spot" data-val="이스탄불">🕌 이스탄불</span>
+                      <span class="chip chip-spot" data-val="카파도키아">🎈 카파도키아</span>
+                      <span class="chip chip-spot" data-val="안탈리아">🏖️ 안탈리아</span>
+                      <span class="chip chip-spot" data-val="에페소스">🏛️ 에페소스</span>
+                      <span class="chip chip-spot" data-val="파묵칼레">♨️ 파묵칼레</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇨🇭 스위스 -->
+                <div class="region-block" data-country="스위스">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🏔️ 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="스위스">
+                      <span class="chip chip-spot" data-val="취리히">🏙️ 취리히</span>
+                      <span class="chip chip-spot" data-val="제네바">🕊️ 제네바</span>
+                      <span class="chip chip-spot" data-val="루체른">🌉 루체른</span>
+                      <span class="chip chip-spot" data-val="인터라켄">🏔️ 인터라켄</span>
+                      <span class="chip chip-spot" data-val="체르마트">⛷️ 체르마트</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇬🇷 그리스 -->
+                <div class="region-block" data-country="그리스">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🏛️ 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="그리스">
+                      <span class="chip chip-spot" data-val="아테네">🏛️ 아테네</span>
+                      <span class="chip chip-spot" data-val="산토리니">🌅 산토리니</span>
+                      <span class="chip chip-spot" data-val="미코노스">💃 미코노스</span>
+                      <span class="chip chip-spot" data-val="크레타">🫒 크레타</span>
+                      <span class="chip chip-spot" data-val="로도스">🏰 로도스</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇵🇹 포르투갈 -->
+                <div class="region-block" data-country="포르투갈">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🐟 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="포르투갈">
+                      <span class="chip chip-spot" data-val="리스본">🚋 리스본</span>
+                      <span class="chip chip-spot" data-val="포르투">🍷 포르투</span>
+                      <span class="chip chip-spot" data-val="신트라">🏰 신트라</span>
+                      <span class="chip chip-spot" data-val="알가르베">🏖️ 알가르베</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 🇨🇦 캐나다 -->
+                <div class="region-block" data-country="캐나다">
+                  <div class="dest-group-wrap">
+                    <div class="dest-group-title">🍁 인기 도시 <span class="dest-group-badge">POPULAR</span></div>
+                    <div class="chip-group dest-overseas-chips" data-country="캐나다">
+                      <span class="chip chip-spot" data-val="밴쿠버">🌲 밴쿠버</span>
+                      <span class="chip chip-spot" data-val="토론토">🏙️ 토론토</span>
+                      <span class="chip chip-spot" data-val="퀘벡시티">🏰 퀘벡시티</span>
+                      <span class="chip chip-spot" data-val="밴프">🏔️ 밴프</span>
+                      <span class="chip chip-spot" data-val="몬트리올">🎶 몬트리올</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div><!-- /dest-region-panel -->
+            </div>
+
+            <!-- 동행 -->
+            <div class="form-group" id="companion-form-group">
+              <label>👥 동행
+                <span class="chip-group-hint">1개 선택</span>
+              </label>
+
+              <!-- ① 동행 유형 칩 (혼자 + 그룹 5종) -->
+              <div class="chip-group" id="companion-chips">
+                <span class="chip" data-val="혼자" data-solo="true">🧍 혼자</span>
+                <span class="chip" data-val="연인"  data-group="true">💑 연인</span>
+                <span class="chip" data-val="친구"  data-group="true">👫 친구</span>
+                <span class="chip" data-val="가족"  data-group="true">👨‍👩‍👧 가족</span>
+                <span class="chip" data-val="동료"  data-group="true">💼 동료</span>
+                <span class="chip" data-val="부모님" data-group="true">👴 부모님</span>
+              </div>
+
+              <!-- ② 인원 선택 패널 (혼자 외 선택 시 표시) — 슬림 휠 피커 -->
+              <div class="companion-count-panel" id="companion-count-panel" aria-hidden="true">
+                <div class="ccp-header">
+                  <i class="fas fa-users ccp-icon"></i>
+                  <span id="ccp-title">몇 명이서 가시나요?</span>
+                  <span class="ccp-badge" id="ccp-badge">2명</span>
+                </div>
+
+                <!-- 휠 + 완료버튼 인라인 배치 -->
+                <div class="ccp-wheel-row">
+                  <!-- 휠 피커 본체 -->
+                  <div class="ccp-wheel-wrap">
+                    <div class="ccp-fade ccp-fade-top"></div>
+                    <div class="ccp-selector-bar"></div>
+                    <div class="ccp-wheel-track" id="ccp-wheel-track" role="listbox" aria-label="인원 선택">
+                      <!-- JS가 1~30 항목을 동적 생성 -->
+                    </div>
+                    <div class="ccp-fade ccp-fade-bottom"></div>
+                  </div>
+
+                  <!-- 선택 완료 버튼 -->
+                  <button class="ccp-confirm-btn" id="ccp-confirm-btn" type="button" aria-label="인원 선택 완료">
+                    <span class="ccp-confirm-icon">🔒</span>
+                    <span class="ccp-confirm-label">선택 완료</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- ③ 직접 입력 (기존 유지) -->
+              <div class="chip-custom-wrap" id="companion-custom-wrap">
+                <input type="text" class="chip-custom-input" id="companion-custom-input" placeholder="✏️ 직접 입력 (예: 반려동물, 신혼여행…)" maxlength="10" />
+                <button class="chip-custom-add-btn" id="companion-custom-btn">추가</button>
+              </div>
+              <div class="chip-group chip-group-custom" id="companion-custom-chips"></div>
+            </div>
+
+            <!-- 테마 -->
+            <div class="form-group">
+              <label>🎨 테마
+                <span class="chip-group-hint">복수 선택 가능</span>
+              </label>
+              <div class="chip-group" id="theme-chips">
+                <span class="chip" data-val="맛집탐방">🍽️ 맛집탐방</span>
+                <span class="chip" data-val="포토스팟">📸 포토스팟</span>
+                <span class="chip" data-val="액티비티">🏄 액티비티</span>
+                <span class="chip" data-val="힐링">🧘 힐링</span>
+                <span class="chip" data-val="역사탐방">🏛️ 역사탐방</span>
+                <span class="chip" data-val="쇼핑">🛍️ 쇼핑</span>
+                <span class="chip" data-val="카페투어">☕ 카페투어</span>
+                <span class="chip" data-val="야경">🌙 야경</span>
+                <span class="chip" data-val="드라이브">🚘 드라이브</span>
+                <span class="chip" data-val="글램핑">⛺ 글램핑</span>
+                <span class="chip" data-val="온천·스파">♨️ 온천·스파</span>
+                <span class="chip" data-val="전시·문화">🎭 전시·문화</span>
+              </div>
+              <div class="chip-custom-wrap" id="theme-custom-wrap">
+                <input type="text" class="chip-custom-input" id="theme-custom-input" placeholder="✏️ 직접 입력 (예: 서핑, 낚시, 독서…)" maxlength="10" />
+                <button class="chip-custom-add-btn" id="theme-custom-btn">추가</button>
+              </div>
+              <div class="chip-group chip-group-custom" id="theme-custom-chips"></div>
+            </div>
+            <div class="form-group">
+              <label>💰 예산 (1인 기준) <span style="font-size:0.72rem; color:var(--text-muted); font-weight:400;">— 슬라이더로 조절하면 등급이 바뀌어요!</span></label>
+              <div class="budget-slider-wrap">
+                <input type="range" class="budget-slider" id="budget-slider" min="200000" max="5000000" step="50000" value="500000" />
+                <!-- 눈금 마커 -->
+                <div class="budget-ticks">
+                  <span class="budget-tick" data-val="200000">20만</span>
+                  <span class="budget-tick" data-val="300000">30만</span>
+                  <span class="budget-tick" data-val="500000">50만</span>
+                  <span class="budget-tick" data-val="1000000">100만</span>
+                  <span class="budget-tick" data-val="2000000">200만</span>
+                  <span class="budget-tick" data-val="3000000">300만</span>
+                  <span class="budget-tick" data-val="5000000">500만+</span>
+                </div>
+                <div class="budget-display">
+                  <span id="budget-label">₩ 500,000</span>
+                  <span class="budget-hint" id="budget-hint">숙박 포함</span>
+                </div>
+              </div>
+              <!-- 현재 등급 인디케이터 -->
+              <div class="budget-tier-indicator" id="budget-tier-indicator">
+                <div class="bti-icon" id="bti-icon">🟣</div>
+                <div class="bti-info">
+                  <span class="bti-grade" id="bti-grade">컴포트</span>
+                  <span class="bti-desc" id="bti-desc">2박 3일 · 비즈니스 호텔 · 맛집 코스 (50~200만원)</span>
+                </div>
+                <div class="bti-arrow" id="bti-range"></div>
+              </div>
+            </div>
+            <!-- 날짜 선택 -->
+            <div class="form-group">
+              <label>📅 여행 날짜</label>
+              <div class="date-picker-wrap">
+                <div class="date-fields">
+                  <div class="date-field" id="date-start-field">
+                    <i class="fas fa-calendar-alt"></i>
+                    <div class="date-field-text">
+                      <span class="date-field-label">출발일</span>
+                      <span class="date-field-val" id="date-start-display">날짜 선택</span>
+                    </div>
+                  </div>
+                  <div class="date-arrow">→</div>
+                  <div class="date-field" id="date-end-field">
+                    <i class="fas fa-calendar-check"></i>
+                    <div class="date-field-text">
+                      <span class="date-field-label">귀환일</span>
+                      <span class="date-field-val" id="date-end-display">날짜 선택</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="date-nights-badge" id="date-nights-badge" style="display:none;">
+                  <i class="fas fa-moon"></i>
+                  <span id="date-nights-text">1박 2일</span>
+                </div>
+                <!-- 달력 팝업 -->
+                <div class="calendar-popup" id="calendar-popup">
+                  <div class="cal-header">
+                    <button class="cal-nav" id="cal-prev"><i class="fas fa-chevron-left"></i></button>
+                    <span class="cal-month-label" id="cal-month-label"></span>
+                    <button class="cal-nav" id="cal-next"><i class="fas fa-chevron-right"></i></button>
+                  </div>
+                  <div class="cal-weekdays">
+                    <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+                  </div>
+                  <div class="cal-grid" id="cal-grid"></div>
+                  <div class="cal-footer">
+                    <span id="cal-hint">출발일을 선택하세요</span>
+                    <button class="cal-reset" id="cal-reset">초기화</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group" id="mobility-style-group">
+              <label>🚗 이동 성향</label>
+              <div class="mobility-toggle" role="group" aria-label="이동 성향 선택">
+                <button class="mob-btn mob-btn-car active" id="mob-car" data-style="car" type="button"
+                  aria-pressed="true">
+                  <span class="mob-icon">🚗</span>
+                  <span class="mob-title">자차 · 렌트카</span>
+                  <span class="mob-desc">주차 편한 드라이브 코스</span>
+                </button>
+                <button class="mob-btn mob-btn-transit" id="mob-transit" data-style="transit" type="button"
+                  aria-pressed="false">
+                  <span class="mob-icon">🏃‍♂️</span>
+                  <span class="mob-title">대중교통 · 뚜벅이</span>
+                  <span class="mob-desc">도보·버스·지하철 동선</span>
+                </button>
+              </div>
+            </div>
+            <div class="plan-btn-group">
+              <button class="btn btn-primary btn-full" id="generate-btn">
+                <i class="fas fa-magic"></i> 플랜 생성하기
+                <span class="btn-sub-hint">목적지·동행·테마·날짜 모두 선택 필요</span>
+              </button>
+              <div class="plan-btn-divider"><span>또는</span></div>
+              <button class="btn btn-mystery btn-full" id="mystery-btn">
+                <i class="fas fa-dice"></i> 🎲 마인드풀니스 서프라이즈!
+                <span class="btn-sub-hint">컨디션 점수만 입력하면 힐링 코스 완성</span>
+              </button>
+            </div>
+          </div><!-- /demo-form -->
+        </div>
+
+        <!-- 결과 패널 -->
+        <div class="demo-result" data-aos="fade-left">
+          <div class="result-header">
+            <h3 id="result-title">여행 플랜</h3>
+            <span class="result-badge" id="result-badge"></span>
+          </div>
+          <div class="result-content" id="result-content">
+            <div class="result-empty">
+              <i class="fas fa-map-marked-alt"></i>
+              <p>목적지·동행·테마·날짜<br />를 선택하고<br /><strong>플랜 생성하기</strong>를 눌러보세요!</p>
+              <div class="result-empty-tips">
+                <span>🎲 랜덤 여행은 <b>미스터리 트립</b> 클릭!</span>
+              </div>
+            </div>
+          </div>
+          <!-- 지도/플로우 영역 -->
+          <div class="map-section" id="map-section" style="display:none;">
+            <div class="map-section-header">
+              <span><i class="fas fa-route"></i> 여행 동선</span>
+              <div class="map-tabs">
+                <button class="map-tab active" data-tab="flow">📋 여행 플로우</button>
+                <button class="map-tab" data-tab="map">🗺️ 실제 지도</button>
+              </div>
+            </div>
+            <!-- 탭 1: 타임라인 플로우 -->
+            <div class="flow-panel" id="flow-panel"></div>
+            <!-- 탭 2: Leaflet 실제 지도 -->
+            <div class="map-container leaflet-wrap" id="map-container" style="display:none;"></div>
+            <!-- 지도 로딩 상태 -->
+            <div class="map-loading" id="map-loading" style="display:none;">
+              <div class="map-loading-dots">
+                <span></span><span></span><span></span>
+              </div>
+              <p>지도 불러오는 중…</p>
+            </div>
+          </div>
+          <div class="result-actions" id="result-actions" style="display:none;">
+            <button class="btn btn-outline" id="reroll-btn">
+              <i class="fas fa-sync-alt"></i> 일부 Reroll
+            </button>
+            <button class="btn btn-primary" id="confirm-btn">
+              <i class="fas fa-check"></i> 일정 확정하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== VIBE CHECK ========== -->
+  <section class="vibe-section">
+    <div class="section-container">
+      <div class="vibe-grid">
+        <div class="vibe-text" data-aos="fade-right">
+          <span class="section-tag">Wellness Check ✅</span>
+          <h2>광고 말고,<br /><span class="gradient-text">진짜 힐링 후기</span>만</h2>
+          <p>광고성 블로그가 아닌 실제 방문자의 '치유', '조용한', '위생적인' 등 건강 휴식 관련 감성 키워드를 분석해 안심할 수 있는 연소만 엄선합니다.</p>
+          <div class="vibe-keywords">
+            <span class="vibe-kw kw-1">🤫 조용한</span>
+            <span class="vibe-kw kw-2">🌿 치유의</span>
+            <span class="vibe-kw kw-3">🧘 명상 가능한</span>
+            <span class="vibe-kw kw-4">😷 위생적인</span>
+            <span class="vibe-kw kw-5">💧 품기 좋은</span>
+            <span class="vibe-kw kw-6">🔮 힐링되는<span style="font-size: 0.82rem;"> </span></span>
+            <span class="vibe-kw kw-7">🛌 휴식에 좋은</span>
+            <span class="vibe-kw kw-8">🍏 유기농 식단</span>
+          </div>
+        </div>
+        <div class="vibe-visual" data-aos="fade-left">
+          <div class="vibe-card-stack">
+            <div class="vibe-place-card vc-1">
+              <div class="vp-img vp-img-1"></div>
+              <div class="vp-info">
+                <p class="vp-name">제주 협재 해변 카페</p>
+                <p class="vp-loc"><i class="fas fa-map-marker-alt"></i> 제주 한림읍</p>
+                <div class="vp-vibes">
+                  <span>🌿 치유의</span>
+                  <span>💧 품기 좋은</span>
+                </div>
+                <div class="vp-score">
+                  <span class="score-bar" style="--score: 96%"></span>
+                  <span class="score-num">96%</span>
+                  <span class="score-label">Wellness 일치</span>
+                </div>
+              </div>
+            </div>
+            <div class="vibe-place-card vc-2">
+              <div class="vp-img vp-img-2"></div>
+              <div class="vp-info">
+                <p class="vp-name">부산 흰여울 문화마을</p>
+                <p class="vp-loc"><i class="fas fa-map-marker-alt"></i> 부산 영도구</p>
+                <div class="vp-vibes">
+                  <span>🤫 조용한</span>
+                  <span>😷 위생적인</span>
+                </div>
+                <div class="vp-score">
+                  <span class="score-bar" style="--score: 89%"></span>
+                  <span class="score-num">89%</span>
+                  <span class="score-label">Wellness 일치</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== PRICING ========== -->
+  <section class="pricing" id="pricing">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">요금제</span>
+        <h2>나에게 딱 맞는<br /><span class="gradient-text">플랜을 선택하세요</span></h2>
+        <p class="section-sub">Pro와 Team은 단순한 요금제가 아닙니다.<br>더 깊고, 더 넓고, 더 함께하는 여행 경험입니다.</p>
+      </div>
+      <div class="pricing-grid">
+
+        <!-- FREE -->
+        <div class="pricing-card" data-aos="fade-up" data-delay="0">
+          <div class="plan-icon">🗺️</div>
+          <div class="plan-name">Free</div>
+          <div class="plan-price">₩ 0 <span>/ 월</span></div>
+          <p class="plan-desc">여행이 처음이라면,<br>부담 없이 시작해보세요.</p>
+          <ul class="plan-features">
+            <li><i class="fas fa-check"></i> 월 3회 플래닝</li>
+            <li><i class="fas fa-check"></i> 기본 필터 (장소·날짜)</li>
+            <li><i class="fas fa-check"></i> Vibe Check 기본</li>
+            <li class="disabled"><i class="fas fa-times"></i> 미스터리 트립</li>
+            <li class="disabled"><i class="fas fa-times"></i> Reroll 기능</li>
+            <li class="disabled"><i class="fas fa-times"></i> 통합 예약</li>
+          </ul>
+          <a href="#" class="btn btn-outline btn-full">무료 시작</a>
+        </div>
+
+        <!-- PRO -->
+        <div class="pricing-card pricing-pro" data-aos="fade-up" data-delay="100">
+          <div class="popular-badge">가장 인기 🔥</div>
+          <div class="plan-icon plan-icon-pro">⚡</div>
+          <div class="plan-name plan-name-pro">Pro</div>
+          <div class="plan-price plan-price-pro">₩ 9,900 <span>/ 월</span></div>
+          <p class="plan-desc plan-desc-pro">여행 고수의 선택.<br>모든 기능을 무제한으로.</p>
+          <ul class="plan-features plan-features-pro">
+            <li><i class="fas fa-check"></i> 무제한 플래닝</li>
+            <li><i class="fas fa-check"></i> 5가지 전체 필터</li>
+            <li><i class="fas fa-check"></i> Vibe Check 고급</li>
+            <li><i class="fas fa-check"></i> 미스터리 트립</li>
+            <li><i class="fas fa-check"></i> 무제한 Reroll</li>
+            <li><i class="fas fa-check"></i> 통합 예약</li>
+          </ul>
+          <a href="#" class="btn btn-pro btn-full">⚡ Pro 시작하기</a>
+        </div>
+
+        <!-- TEAM -->
+        <div class="pricing-card pricing-team" data-aos="fade-up" data-delay="200">
+          <div class="team-crown">👑 BEST DEAL</div>
+          <div class="plan-icon plan-icon-team">🚀</div>
+          <div class="plan-name plan-name-team">Team</div>
+          <div class="plan-price plan-price-team">
+            ₩ 19,900
+            <span class="plan-per">/ 월</span>
+            <div class="plan-save-badge">인당 최대 60% 절약</div>
+          </div>
+          <p class="plan-desc plan-desc-team">친구·연인·가족과 함께.<br>단체 여행의 모든 것을 한 곳에.</p>
+          <ul class="plan-features plan-features-team">
+            <li><i class="fas fa-check"></i> Pro 전체 기능 포함</li>
+            <li><i class="fas fa-users"></i> 최대 10인 팀 공유 플래닝</li>
+            <li><i class="fas fa-vote-yea"></i> 실시간 투표·의사결정</li>
+            <li><i class="fas fa-tags"></i> 단체 예약 최대 15% 할인</li>
+            <li><i class="fas fa-comments"></i> 그룹 채팅 & 여행 메모</li>
+            <li><i class="fas fa-headset"></i> 24/7 전담 고객 지원</li>
+            <li><i class="fas fa-star"></i> AI 그룹 취향 분석</li>
+            <li><i class="fas fa-gift"></i> 멤버 초대 보너스 제공</li>
+          </ul>
+          <a href="#" class="btn btn-team btn-full">🚀 Team 지금 시작하기</a>
+          <p class="team-members-hint"><i class="fas fa-user-friends"></i> 현재 <strong>2,140팀</strong>이 함께 여행 중</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== TESTIMONIALS ========== -->
+  <section class="testimonials">
+    <div class="section-container">
+      <div class="section-header" data-aos="fade-up">
+        <span class="section-tag">사용자 후기</span>
+        <h2><span class="gradient-text">실제 여행자</span>들의 이야기</h2>
+      </div>
+      <div class="testimonials-track" id="testimonials-track">
+        <div class="testi-slide">
+          <div class="testi-card">
+            <div class="testi-stars">★★★★★</div>
+            <p>"여행 계획에 3시간씩 걸리던 게 이제 10분도 안 걸려요. 미스터리 트립으로 갔다가 인생 카페 발견했어요!"</p>
+            <div class="testi-user">
+              <div class="testi-avatar av-1">김</div>
+              <div>
+                <p>김민지</p>
+                <small>서울 · 솔로 여행자</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="testi-slide">
+          <div class="testi-card">
+            <div class="testi-stars">★★★★★</div>
+            <p>"Reroll 기능이 진짜 꿀이에요. 친구들이랑 맛집만 계속 바꿔가면서 모두가 만족하는 플랜 완성!"</p>
+            <div class="testi-user">
+              <div class="testi-avatar av-2">박</div>
+              <div>
+                <p>박준혁</p>
+                <small>부산 · 친구 여행</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="testi-slide">
+          <div class="testi-card">
+            <div class="testi-stars">★★★★★</div>
+            <p>"Vibe Check 덕분에 블로그 광고에 속지 않게 됐어요. '조용한' 키워드로 찾은 카페는 진짜 조용했어요!"</p>
+            <div class="testi-user">
+              <div class="testi-avatar av-3">이</div>
+              <div>
+                <p>이수아</p>
+                <small>제주 · 커플 여행</small>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="testi-slide">
+          <div class="testi-card">
+            <div class="testi-stars">★★★★★</div>
+            <p>"가족 여행 계획이 너무 힘들었는데 TripPick으로 부모님 입맛에 맞는 완벽한 경주 일정 완성! 강추입니다."</p>
+            <div class="testi-user">
+              <div class="testi-avatar av-4">최</div>
+              <div>
+                <p>최하늘</p>
+                <small>서울 · 가족 여행</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="testi-dots" id="testi-dots">
+        <span class="dot active" data-idx="0"></span>
+        <span class="dot" data-idx="1"></span>
+        <span class="dot" data-idx="2"></span>
+        <span class="dot" data-idx="3"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CTA BAND ========== -->
+  <section class="cta-band">
+    <div class="cta-band-bg">
+      <div class="cta-blob"></div>
+    </div>
+    <div class="cta-content" data-aos="fade-up">
+      <h2>지금 바로 시작하세요.<br />첫 웰니스 케어는 <span>무료</span>입니다.</h2>
+      <p>컨디션 체크는 TripPick이, 힐링은 당신이.</p>
+      <div class="cta-buttons">
+        <a href="#demo" class="btn btn-white">
+          <i class="fas fa-heartbeat"></i> 무료로 웰니스 플래닝하기
+        </a>
+        <a href="#features" class="btn btn-ghost-white">더 알아보기 →</a>
+      </div>
+      <div class="app-badges">
+        <div class="app-badge">
+          <i class="fab fa-apple"></i>
+          <div><small>App Store에서</small><span>Download</span></div>
+        </div>
+        <div class="app-badge">
+          <i class="fab fa-google-play"></i>
+          <div><small>Google Play에서</small><span>Download</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo">
+          <span class="logo-icon">✈</span>
+          <span>Trip<span class="accent">Pick</span></span>
+        </a>
+        <p>컨디션 체크는 TripPick이, 힐링은 당신이.<br />AI 기반 원클릭으로 완성되는 맞춤형 웰니스 플래너.</p>
+        <div class="social-links">
+          <a href="#"><i class="fab fa-instagram"></i></a>
+          <a href="#"><i class="fab fa-youtube"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+          <a href="#"><i class="fab fa-facebook-f"></i></a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>서비스</h4>
+          <ul>
+            <li><a href="#">생체 데이터 큐레이션</a></li>
+            <li><a href="#">마인드풀니스 서프라이즈</a></li>
+            <li><a href="#">릴랙스 Reroll</a></li>
+            <li><a href="#">웰니스 원스톱 케어</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>회사</h4>
+          <ul>
+            <li><a href="#">소개</a></li>
+            <li><a href="#">블로그</a></li>
+            <li><a href="#">채용</a></li>
+            <li><a href="#">파트너</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>지원</h4>
+          <ul>
+            <li><a href="#">고객센터</a></li>
+            <li><a href="#">이용약관</a></li>
+            <li><a href="#">개인정보처리방침</a></li>
+            <li><a href="#">문의하기</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 TripPick. All rights reserved. Designed by 최하늘.</p>
+    </div>
+  </footer>
+
+  </div><!-- /#home-scroll-content -->
+    </div><!-- /#tab-home -->
+
+    <!-- ── TAB: 플래닝 (+) ── -->
+    <div class="app-tab" id="tab-plan" data-tab="plan">
+      <!-- ✦ 일정 확정 모달 — 플래닝 탭 전용, 홈과 완전 분리 -->
+      <div class="plan-modal-overlay" id="confirm-modal">
+        <div class="plan-modal">
+          <div class="plan-modal-confetti" id="planModalConfetti"></div>
+          <div class="plan-modal-icon">🎉</div>
+          <h3>일정이 확정되었습니다!</h3>
+          <p>숙소, 식당, 액티비티 예약 요청이<br/>모두 접수되었어요.</p>
+          <div class="plan-modal-detail">
+            <div class="pmd-item">
+              <i class="fas fa-hotel"></i>
+              <span>숙소 예약 완료</span>
+              <span class="pmd-check">✓</span>
+            </div>
+            <div class="pmd-item">
+              <i class="fas fa-utensils"></i>
+              <span>식당 예약 완료</span>
+              <span class="pmd-check">✓</span>
+            </div>
+            <div class="pmd-item">
+              <i class="fas fa-hiking"></i>
+              <span>액티비티 확정</span>
+              <span class="pmd-check">✓</span>
+            </div>
+          </div>
+          <button class="btn-plan-modal-close" id="modal-close">확인했어요 👍</button>
+        </div>
+      </div>
+      <!-- 기존 데모 섹션 전체를 여기에 이식 -->
+      <div class="plan-tab-inner" id="planTabInner">
+        <!-- 플래닝 탭 헤더 -->
+        <div class="plan-tab-header">
+          <h2 class="plan-tab-title"><i class="fas fa-route"></i> 여행 플래닝</h2>
+          <p class="plan-tab-sub">목적지부터 일정까지, 단 3초에 완성</p>
+        </div>
+        <!-- 기존 데모 섹션 내용 (id=demo) -->
+        <div id="demo-embed"></div>
+      </div>
+    </div><!-- /#tab-plan -->
+
+    <!-- ── TAB: 검색 (웰니스 바이오헬스 검색 엔진) ── -->
+    <div class="app-tab" id="tab-search" data-tab="search">
+      <div class="ws-search-root">
+
+        <!-- ws-route-wrap 제거됨 (플래닝 탭으로 통합) -->
+
+
+
+        <!-- ── 검색 입력 박스 ── -->
+        <div class="ws-search-box-wrap">
+          <div class="ws-search-box">
+            <div class="ws-search-icon-left">
+              <i class="fas fa-heartbeat"></i>
+            </div>
+            <input
+              type="text"
+              id="ws-search-input"
+              class="ws-search-input"
+              placeholder="건강 고민을 입력하세요 (예: 당뇨, 스트레스, 불면증…)"
+              autocomplete="off"
+              maxlength="40"
+            />
+            <button class="ws-search-btn" id="ws-search-btn" aria-label="검색">
+              <i class="fas fa-search"></i>
+              <span>검색</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ── 빠른 검색 칩 (8대 테마) ── -->
+        <div class="ws-quick-section">
+          <p class="ws-quick-label"><i class="fas fa-bolt"></i> 빠른 검색</p>
+          <div class="ws-quick-chips">
+            <button class="ws-quick-chip" data-kw="당뇨">🩺 당뇨</button>
+            <button class="ws-quick-chip" data-kw="고혈압">❤️ 고혈압</button>
+            <button class="ws-quick-chip" data-kw="다이어트">🏃‍♂️ 다이어트</button>
+            <button class="ws-quick-chip" data-kw="디톡스">🍃 디톡스</button>
+            <button class="ws-quick-chip" data-kw="스트레스">🧘 스트레스</button>
+            <button class="ws-quick-chip" data-kw="눈 피로">👀 눈 피로</button>
+            <button class="ws-quick-chip" data-kw="득근">💪 득근</button>
+            <button class="ws-quick-chip" data-kw="불면증">🌙 불면증</button>
+          </div>
+        </div>
+
+        <!-- ── 결과 없음 안내 ── -->
+        <div class="ws-no-result" id="ws-no-result" style="display:none;">
+          <div class="ws-no-result-msg"></div>
+          <div class="ws-no-suggest">
+            <p class="ws-suggest-label">이런 키워드는 어떠세요?</p>
+            <div class="ws-suggest-chips">
+              <button class="ws-quick-chip" data-kw="당뇨">🩺 당뇨</button>
+              <button class="ws-quick-chip" data-kw="고혈압">❤️ 고혈압</button>
+              <button class="ws-quick-chip" data-kw="힐링">🧘 힐링</button>
+              <button class="ws-quick-chip" data-kw="수면">🌙 수면</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 검색 전 플레이스홀더 ── -->
+        <div class="ws-placeholder" id="ws-placeholder">
+          <div class="ws-placeholder-inner">
+            <div class="ws-ph-icon-wrap">
+              <span class="ws-ph-icon ws-ph-icon-1">🩺</span>
+              <span class="ws-ph-icon ws-ph-icon-2">🧘</span>
+              <span class="ws-ph-icon ws-ph-icon-3">💪</span>
+              <span class="ws-ph-icon ws-ph-icon-4">🌙</span>
+            </div>
+            <h3 class="ws-ph-title">8대 웰니스 테마</h3>
+            <p class="ws-ph-desc">당뇨 · 고혈압 · 다이어트 · 디톡스<br/>멘탈 · 아이케어 · 머슬업 · 슬립 케어</p>
+            <div class="ws-ph-themes">
+              <div class="ws-ph-theme-item">🩺<span>당뇨 케어</span></div>
+              <div class="ws-ph-theme-item">❤️<span>고혈압</span></div>
+              <div class="ws-ph-theme-item">🏃‍♂️<span>다이어트</span></div>
+              <div class="ws-ph-theme-item">🍃<span>디톡스</span></div>
+              <div class="ws-ph-theme-item">🧘<span>멘탈 케어</span></div>
+              <div class="ws-ph-theme-item">👀<span>아이케어</span></div>
+              <div class="ws-ph-theme-item">💪<span>머슬 업</span></div>
+              <div class="ws-ph-theme-item">🌙<span>슬립 케어</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── 결과 영역 ── -->
+        <div class="ws-result-area" id="ws-result-area" style="display:none; opacity:0; transition: opacity 0.4s ease, transform 0.4s ease;"></div>
+
+      </div>
+    </div>
+
+    <!-- ── TAB: 하트 (저장) ── -->
+    <div class="app-tab" id="tab-heart" data-tab="heart">
+      <div class="coming-soon-wrap">
+        <div class="coming-soon-card">
+          <div class="cs-icon">❤️</div>
+          <h3>저장한 여행</h3>
+          <p>마음에 드는 플랜을<br/>저장하고 모아볼 수 있어요.</p>
+          <div class="cs-badge">Coming Soon</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: 마이페이지 ── -->
+    <div class="app-tab" id="tab-mypage" data-tab="mypage">
+      <div class="mypage-wrap" id="mypageWrap">
+        <!-- 로그인 전 화면 -->
+        <div class="auth-screen" id="authScreen">
+          <div class="auth-logo">
+            <span class="logo-icon">✈</span>
+            <span>Trip<span class="accent">Pick</span></span>
+          </div>
+          <p class="auth-tagline">더 스마트한 여행의 시작</p>
+
+          <!-- 탭 전환 (로그인 / 회원가입) -->
+          <div class="auth-tabs">
+            <button class="auth-tab-btn active" id="authLoginTab">로그인</button>
+            <button class="auth-tab-btn" id="authSignupTab">회원가입</button>
+          </div>
+
+          <!-- 로그인 폼 -->
+          <form class="auth-form" id="loginForm">
+            <div class="auth-field">
+              <i class="fas fa-envelope"></i>
+              <input type="email" placeholder="이메일 주소" autocomplete="email" />
+            </div>
+            <div class="auth-field">
+              <i class="fas fa-lock"></i>
+              <input type="password" placeholder="비밀번호" autocomplete="current-password" />
+            </div>
+            <button type="submit" class="btn-auth-primary">로그인</button>
+            <p class="auth-divider"><span>또는 간편 로그인</span></p>
+            <div class="social-auth">
+              <button type="button" class="social-btn kakao"><i class="fas fa-comment"></i> 카카오로 시작</button>
+              <button type="button" class="social-btn google"><i class="fab fa-google"></i> Google로 시작</button>
+              <button type="button" class="social-btn apple"><i class="fab fa-apple"></i> Apple로 시작</button>
+            </div>
+          </form>
+
+          <!-- 회원가입 폼 (숨김) -->
+          <form class="auth-form hidden" id="signupForm">
+            <div class="auth-field">
+              <i class="fas fa-user"></i>
+              <input type="text" placeholder="닉네임" autocomplete="nickname" />
+            </div>
+            <div class="auth-field">
+              <i class="fas fa-envelope"></i>
+              <input type="email" placeholder="이메일 주소" autocomplete="email" />
+            </div>
+            <div class="auth-field">
+              <i class="fas fa-lock"></i>
+              <input type="password" placeholder="비밀번호 (8자 이상)" autocomplete="new-password" />
+            </div>
+            <div class="auth-field">
+              <i class="fas fa-lock"></i>
+              <input type="password" placeholder="비밀번호 확인" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="btn-auth-primary">회원가입</button>
+            <p class="auth-divider"><span>또는 간편 가입</span></p>
+            <div class="social-auth">
+              <button type="button" class="social-btn kakao"><i class="fas fa-comment"></i> 카카오로 시작</button>
+              <button type="button" class="social-btn google"><i class="fab fa-google"></i> Google로 시작</button>
+              <button type="button" class="social-btn apple"><i class="fab fa-apple"></i> Apple로 시작</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div><!-- /#tab-mypage -->
+
+  </main><!-- /#appMain -->
+
+  <!-- ══════════════════════════════════════════
+       📱 하단 네비게이션 바 (Bottom Navigation)
+       ══════════════════════════════════════════ -->
+  <nav class="app-bottom-navbar" id="appBottomNav">
+    <button class="bnav-btn active" data-target="home" aria-label="홈">
+      <i class="fas fa-home"></i>
+      <span>홈</span>
+    </button>
+    <button class="bnav-btn" data-target="search" aria-label="검색">
+      <i class="fas fa-search"></i>
+      <span>검색</span>
+    </button>
+    <button class="bnav-btn bnav-plus" data-target="plan" id="bnavPlus" aria-label="플래닝">
+      <div class="plus-ring">
+        <i class="fas fa-plus"></i>
+      </div>
+      <span>플래닝</span>
+    </button>
+    <button class="bnav-btn" data-target="heart" aria-label="저장">
+      <i class="fas fa-heart"></i>
+      <span>저장</span>
+    </button>
+    <button class="bnav-btn" data-target="mypage" aria-label="마이페이지">
+      <i class="fas fa-user"></i>
+      <span>마이</span>
+    </button>
+  </nav>
+
+  <!-- Leaflet → main.js → travelData.js → overseas-data.js 순서 보장 -->
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/travelData.js"></script>
+  <script src="js/overseas-data.js"></script>
+  <script src="js/overseas-data-patch.js"></script>
+  <script src="js/app-ui.js"></script>
+  <!-- ✅ 북마크(찜하기) 컨트롤러 — 기존 JS 파일 무수정 -->
+  <script src="js/bookmark.js"></script>
+  <!-- ✅ 웰니스 검색 엔진 — 8대 테마 정밀 감지 + 영양 뱃지 + 리워드 시스템 -->
+  <script src="js/wellness-search.js"></script>
+  <!-- ✅ 인증 시스템 -->
+  <script src="js/auth-system.js"></script>
+  <!-- ✅ 5단계 프리미엄 온보딩 (auth-system 이후 로드) -->
+  <script src="js/onboarding.js"></script>
+  <!-- ✅ 플래닝 탭 출발지/목적지 모달 -->
+  <script src="js/plan-route-modal.js"></script>
+</body>
+
+<!-- ══════════════════════════════════════════════════════
+     플래닝 탭 — 출발지 선택 모달 (풀스크린 오버레이)
+     날짜 선택 모달과 완전히 동일한 UX 패턴
+     ══════════════════════════════════════════════════════ -->
+<div class="prm-overlay" id="plan-origin-modal" role="dialog" aria-modal="true" aria-label="출발지 선택">
+  <div class="prm-sheet">
+    <div class="prm-handle"></div>
+    <div class="prm-header">
+      <span class="prm-title">🚀 출발지 선택</span>
+      <button class="prm-close" data-modal="plan-origin-modal" aria-label="닫기">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="prm-body">
+      <!-- 나라 선택 그리드 -->
+      <div class="prm-group-title">🌍 나라 선택</div>
+      <div class="prm-country-row prm-country-grid">
+        <button class="prm-country-btn active" data-country-origin="한국">🇰🇷 대한민국</button>
+        <button class="prm-country-btn" data-country-origin="일본">🇯🇵 일본</button>
+        <button class="prm-country-btn" data-country-origin="미국">🇺🇸 미국</button>
+        <button class="prm-country-btn" data-country-origin="프랑스">🇫🇷 프랑스</button>
+        <button class="prm-country-btn" data-country-origin="이탈리아">🇮🇹 이탈리아</button>
+        <button class="prm-country-btn" data-country-origin="스페인">🇪🇸 스페인</button>
+        <button class="prm-country-btn" data-country-origin="태국">🇹🇭 태국</button>
+        <button class="prm-country-btn" data-country-origin="베트남">🇻🇳 베트남</button>
+        <button class="prm-country-btn" data-country-origin="싱가포르">🇸🇬 싱가포르</button>
+        <button class="prm-country-btn" data-country-origin="호주">🇦🇺 호주</button>
+        <button class="prm-country-btn" data-country-origin="영국">🇬🇧 영국</button>
+        <button class="prm-country-btn" data-country-origin="튀르키예">🇹🇷 튀르키예</button>
+        <button class="prm-country-btn" data-country-origin="스위스">🇨🇭 스위스</button>
+        <button class="prm-country-btn" data-country-origin="그리스">🇬🇷 그리스</button>
+        <button class="prm-country-btn" data-country-origin="포르투갈">🇵🇹 포르투갈</button>
+        <button class="prm-country-btn" data-country-origin="캐나다">🇨🇦 캐나다</button>
+      </div>
+
+      <!-- 도시 그룹 컨테이너 -->
+      <div class="prm-origin-cities" id="prm-origin-cities">
+
+        <!-- 🇰🇷 한국 -->
+        <div class="prm-city-panel active" data-origin-panel="한국">
+          <div class="prm-group-title">🏙️ 특별·광역시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="서울">🏛️ 서울</span>
+            <span class="prm-chip" data-val="인천">✈️ 인천</span>
+            <span class="prm-chip" data-val="대전">🌳 대전</span>
+            <span class="prm-chip" data-val="대구">🍎 대구</span>
+            <span class="prm-chip" data-val="광주">🎨 광주</span>
+            <span class="prm-chip" data-val="울산">🏭 울산</span>
+            <span class="prm-chip" data-val="부산">🌊 부산</span>
+          </div>
+          <div class="prm-group-title">🌿 주요 여행지</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="제주도">🏝️ 제주도</span>
+            <span class="prm-chip" data-val="강릉">🌊 강릉</span>
+            <span class="prm-chip" data-val="경주">🏛️ 경주</span>
+            <span class="prm-chip" data-val="전주">🍜 전주</span>
+            <span class="prm-chip" data-val="여수">🌅 여수</span>
+            <span class="prm-chip" data-val="속초">🏔️ 속초</span>
+            <span class="prm-chip" data-val="수원">🏰 수원</span>
+            <span class="prm-chip" data-val="춘천">🌲 춘천</span>
+            <span class="prm-chip" data-val="통영">⛵ 통영</span>
+            <span class="prm-chip" data-val="포항">🦞 포항</span>
+            <span class="prm-chip" data-val="남해">🌸 남해</span>
+            <span class="prm-chip" data-val="거제">🏖️ 거제</span>
+            <span class="prm-chip" data-val="가평">🏕️ 가평</span>
+            <span class="prm-chip" data-val="담양">🎋 담양</span>
+            <span class="prm-chip" data-val="강화도">🌾 강화도</span>
+            <span class="prm-chip" data-val="평창">⛷️ 평창</span>
+          </div>
+        </div>
+
+        <!-- 🇯🇵 일본 -->
+        <div class="prm-city-panel" data-origin-panel="일본">
+          <div class="prm-group-title">🗾 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="도쿄">🗼 도쿄</span>
+            <span class="prm-chip" data-val="오사카">🏯 오사카</span>
+            <span class="prm-chip" data-val="교토">⛩️ 교토</span>
+            <span class="prm-chip" data-val="후쿠오카">🍜 후쿠오카</span>
+            <span class="prm-chip" data-val="삿포로">❄️ 삿포로</span>
+            <span class="prm-chip" data-val="나고야">🏙️ 나고야</span>
+            <span class="prm-chip" data-val="나라">🦌 나라</span>
+            <span class="prm-chip" data-val="오키나와">🏝️ 오키나와</span>
+          </div>
+        </div>
+
+        <!-- 🇺🇸 미국 -->
+        <div class="prm-city-panel" data-origin-panel="미국">
+          <div class="prm-group-title">🗽 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="뉴욕">🗽 뉴욕</span>
+            <span class="prm-chip" data-val="로스앤젤레스">🎬 LA</span>
+            <span class="prm-chip" data-val="샌프란시스코">🌉 샌프란시스코</span>
+            <span class="prm-chip" data-val="라스베이거스">🎰 라스베이거스</span>
+            <span class="prm-chip" data-val="하와이">🌺 하와이</span>
+            <span class="prm-chip" data-val="시카고">🏙️ 시카고</span>
+            <span class="prm-chip" data-val="마이애미">🏖️ 마이애미</span>
+            <span class="prm-chip" data-val="시애틀">☕ 시애틀</span>
+          </div>
+        </div>
+
+        <!-- 🇫🇷 프랑스 -->
+        <div class="prm-city-panel" data-origin-panel="프랑스">
+          <div class="prm-group-title">🥐 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="파리">🗼 파리</span>
+            <span class="prm-chip" data-val="니스">🌊 니스</span>
+            <span class="prm-chip" data-val="리옹">🍷 리옹</span>
+            <span class="prm-chip" data-val="마르세유">⛵ 마르세유</span>
+            <span class="prm-chip" data-val="보르도">🍾 보르도</span>
+            <span class="prm-chip" data-val="몽생미셸">🏰 몽생미셸</span>
+          </div>
+        </div>
+
+        <!-- 🇮🇹 이탈리아 -->
+        <div class="prm-city-panel" data-origin-panel="이탈리아">
+          <div class="prm-group-title">🍕 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="로마">🏛️ 로마</span>
+            <span class="prm-chip" data-val="피렌체">🎨 피렌체</span>
+            <span class="prm-chip" data-val="베네치아">🚣 베네치아</span>
+            <span class="prm-chip" data-val="밀라노">👗 밀라노</span>
+            <span class="prm-chip" data-val="나폴리">🍕 나폴리</span>
+            <span class="prm-chip" data-val="아말피">🌊 아말피</span>
+            <span class="prm-chip" data-val="시칠리아">🌋 시칠리아</span>
+          </div>
+        </div>
+
+        <!-- 🇪🇸 스페인 -->
+        <div class="prm-city-panel" data-origin-panel="스페인">
+          <div class="prm-group-title">💃 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="바르셀로나">🏟️ 바르셀로나</span>
+            <span class="prm-chip" data-val="마드리드">🎭 마드리드</span>
+            <span class="prm-chip" data-val="세비야">💃 세비야</span>
+            <span class="prm-chip" data-val="그라나다">🏰 그라나다</span>
+            <span class="prm-chip" data-val="발렌시아">🍊 발렌시아</span>
+            <span class="prm-chip" data-val="이비자">🎵 이비자</span>
+          </div>
+        </div>
+
+        <!-- 🇹🇭 태국 -->
+        <div class="prm-city-panel" data-origin-panel="태국">
+          <div class="prm-group-title">🌴 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="방콕">🛕 방콕</span>
+            <span class="prm-chip" data-val="치앙마이">🐘 치앙마이</span>
+            <span class="prm-chip" data-val="푸켓">🏖️ 푸켓</span>
+            <span class="prm-chip" data-val="코사무이">🌺 코사무이</span>
+            <span class="prm-chip" data-val="파타야">🌊 파타야</span>
+            <span class="prm-chip" data-val="끄라비">🧗 끄라비</span>
+          </div>
+        </div>
+
+        <!-- 🇻🇳 베트남 -->
+        <div class="prm-city-panel" data-origin-panel="베트남">
+          <div class="prm-group-title">🍜 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="하노이">🏛️ 하노이</span>
+            <span class="prm-chip" data-val="호치민">🛵 호치민</span>
+            <span class="prm-chip" data-val="다낭">🌊 다낭</span>
+            <span class="prm-chip" data-val="호이안">🏮 호이안</span>
+            <span class="prm-chip" data-val="나트랑">🏖️ 나트랑</span>
+            <span class="prm-chip" data-val="달랏">🌸 달랏</span>
+            <span class="prm-chip" data-val="푸꾸옥">🏝️ 푸꾸옥</span>
+          </div>
+        </div>
+
+        <!-- 🇸🇬 싱가포르 -->
+        <div class="prm-city-panel" data-origin-panel="싱가포르">
+          <div class="prm-group-title">🦁 주요 지구</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="마리나베이">🌃 마리나베이</span>
+            <span class="prm-chip" data-val="오차드">🛍️ 오차드</span>
+            <span class="prm-chip" data-val="센토사">🎡 센토사</span>
+            <span class="prm-chip" data-val="차이나타운">🏮 차이나타운</span>
+            <span class="prm-chip" data-val="클락키">🍹 클락키</span>
+          </div>
+        </div>
+
+        <!-- 🇦🇺 호주 -->
+        <div class="prm-city-panel" data-origin-panel="호주">
+          <div class="prm-group-title">🦘 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="시드니">🌉 시드니</span>
+            <span class="prm-chip" data-val="멜버른">☕ 멜버른</span>
+            <span class="prm-chip" data-val="브리즈번">🌞 브리즈번</span>
+            <span class="prm-chip" data-val="골드코스트">🏄 골드코스트</span>
+            <span class="prm-chip" data-val="케언즈">🐠 케언즈</span>
+            <span class="prm-chip" data-val="퍼스">🌅 퍼스</span>
+          </div>
+        </div>
+
+        <!-- 🇬🇧 영국 -->
+        <div class="prm-city-panel" data-origin-panel="영국">
+          <div class="prm-group-title">☂️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="런던">🎡 런던</span>
+            <span class="prm-chip" data-val="에든버러">🏰 에든버러</span>
+            <span class="prm-chip" data-val="옥스퍼드">🎓 옥스퍼드</span>
+            <span class="prm-chip" data-val="바스">🛁 바스</span>
+            <span class="prm-chip" data-val="맨체스터">⚽ 맨체스터</span>
+          </div>
+        </div>
+
+        <!-- 🇹🇷 튀르키예 -->
+        <div class="prm-city-panel" data-origin-panel="튀르키예">
+          <div class="prm-group-title">🕌 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="이스탄불">🕌 이스탄불</span>
+            <span class="prm-chip" data-val="카파도키아">🎈 카파도키아</span>
+            <span class="prm-chip" data-val="안탈리아">🏖️ 안탈리아</span>
+            <span class="prm-chip" data-val="에페소스">🏛️ 에페소스</span>
+            <span class="prm-chip" data-val="파묵칼레">♨️ 파묵칼레</span>
+          </div>
+        </div>
+
+        <!-- 🇨🇭 스위스 -->
+        <div class="prm-city-panel" data-origin-panel="스위스">
+          <div class="prm-group-title">🏔️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="취리히">🏙️ 취리히</span>
+            <span class="prm-chip" data-val="제네바">🕊️ 제네바</span>
+            <span class="prm-chip" data-val="루체른">🌉 루체른</span>
+            <span class="prm-chip" data-val="인터라켄">🏔️ 인터라켄</span>
+            <span class="prm-chip" data-val="체르마트">⛷️ 체르마트</span>
+          </div>
+        </div>
+
+        <!-- 🇬🇷 그리스 -->
+        <div class="prm-city-panel" data-origin-panel="그리스">
+          <div class="prm-group-title">🏛️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="아테네">🏛️ 아테네</span>
+            <span class="prm-chip" data-val="산토리니">🌅 산토리니</span>
+            <span class="prm-chip" data-val="미코노스">💃 미코노스</span>
+            <span class="prm-chip" data-val="크레타">🫒 크레타</span>
+            <span class="prm-chip" data-val="로도스">🏰 로도스</span>
+          </div>
+        </div>
+
+        <!-- 🇵🇹 포르투갈 -->
+        <div class="prm-city-panel" data-origin-panel="포르투갈">
+          <div class="prm-group-title">🐟 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="리스본">🚋 리스본</span>
+            <span class="prm-chip" data-val="포르투">🍷 포르투</span>
+            <span class="prm-chip" data-val="신트라">🏰 신트라</span>
+            <span class="prm-chip" data-val="알가르베">🏖️ 알가르베</span>
+          </div>
+        </div>
+
+        <!-- 🇨🇦 캐나다 -->
+        <div class="prm-city-panel" data-origin-panel="캐나다">
+          <div class="prm-group-title">🍁 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="밴쿠버">🌲 밴쿠버</span>
+            <span class="prm-chip" data-val="토론토">🏙️ 토론토</span>
+            <span class="prm-chip" data-val="퀘벡시티">🏰 퀘벡시티</span>
+            <span class="prm-chip" data-val="밴프">🏔️ 밴프</span>
+            <span class="prm-chip" data-val="몬트리올">🎶 몬트리올</span>
+          </div>
+        </div>
+
+      </div><!-- /prm-origin-cities -->
+    </div><!-- /prm-body -->
+  </div><!-- /prm-sheet -->
+</div><!-- /plan-origin-modal -->
+
+<!-- ══════════════════════════════════════════════════════
+     플래닝 탭 — 목적지 선택 모달 (풀스크린 오버레이)
+     ══════════════════════════════════════════════════════ -->
+<div class="prm-overlay" id="plan-dest-modal" role="dialog" aria-modal="true" aria-label="목적지 선택">
+  <div class="prm-sheet">
+    <div class="prm-handle"></div>
+    <div class="prm-header">
+      <span class="prm-title">✈️ 목적지 선택</span>
+      <button class="prm-close" data-modal="plan-dest-modal" aria-label="닫기">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div class="prm-body">
+      <!-- 나라 선택 그리드 -->
+      <div class="prm-group-title">🌍 나라 선택</div>
+      <div class="prm-country-row prm-country-grid">
+        <button class="prm-country-btn active" data-country-dest="한국">🇰🇷 대한민국</button>
+        <button class="prm-country-btn" data-country-dest="일본">🇯🇵 일본</button>
+        <button class="prm-country-btn" data-country-dest="미국">🇺🇸 미국</button>
+        <button class="prm-country-btn" data-country-dest="프랑스">🇫🇷 프랑스</button>
+        <button class="prm-country-btn" data-country-dest="이탈리아">🇮🇹 이탈리아</button>
+        <button class="prm-country-btn" data-country-dest="스페인">🇪🇸 스페인</button>
+        <button class="prm-country-btn" data-country-dest="태국">🇹🇭 태국</button>
+        <button class="prm-country-btn" data-country-dest="베트남">🇻🇳 베트남</button>
+        <button class="prm-country-btn" data-country-dest="싱가포르">🇸🇬 싱가포르</button>
+        <button class="prm-country-btn" data-country-dest="호주">🇦🇺 호주</button>
+        <button class="prm-country-btn" data-country-dest="영국">🇬🇧 영국</button>
+        <button class="prm-country-btn" data-country-dest="튀르키예">🇹🇷 튀르키예</button>
+        <button class="prm-country-btn" data-country-dest="스위스">🇨🇭 스위스</button>
+        <button class="prm-country-btn" data-country-dest="그리스">🇬🇷 그리스</button>
+        <button class="prm-country-btn" data-country-dest="포르투갈">🇵🇹 포르투갈</button>
+        <button class="prm-country-btn" data-country-dest="캐나다">🇨🇦 캐나다</button>
+      </div>
+
+      <!-- 도시 그룹 컨테이너 (나라 선택에 따라 전환) -->
+      <div class="prm-dest-cities" id="prm-dest-cities">
+
+        <!-- 🇰🇷 한국 -->
+        <div class="prm-city-panel active" data-country-panel="한국">
+          <div class="prm-group-title">🏙️ 특별·광역시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="서울">🏛️ 서울</span>
+            <span class="prm-chip" data-val="인천">✈️ 인천</span>
+            <span class="prm-chip" data-val="대전">🌳 대전</span>
+            <span class="prm-chip" data-val="대구">🍎 대구</span>
+            <span class="prm-chip" data-val="광주">🎨 광주</span>
+            <span class="prm-chip" data-val="울산">🏭 울산</span>
+            <span class="prm-chip" data-val="부산">🌊 부산</span>
+          </div>
+          <div class="prm-group-title">🌿 주요 여행지</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="제주도">🏝️ 제주도</span>
+            <span class="prm-chip" data-val="강릉">🌊 강릉</span>
+            <span class="prm-chip" data-val="경주">🏛️ 경주</span>
+            <span class="prm-chip" data-val="전주">🍜 전주</span>
+            <span class="prm-chip" data-val="여수">🌅 여수</span>
+            <span class="prm-chip" data-val="속초">🏔️ 속초</span>
+            <span class="prm-chip" data-val="수원">🏰 수원</span>
+            <span class="prm-chip" data-val="춘천">🌲 춘천</span>
+            <span class="prm-chip" data-val="통영">⛵ 통영</span>
+            <span class="prm-chip" data-val="포항">🦞 포항</span>
+            <span class="prm-chip" data-val="남해">🌸 남해</span>
+            <span class="prm-chip" data-val="거제">🏖️ 거제</span>
+            <span class="prm-chip" data-val="가평">🏕️ 가평</span>
+            <span class="prm-chip" data-val="담양">🎋 담양</span>
+            <span class="prm-chip" data-val="강화도">🌾 강화도</span>
+            <span class="prm-chip" data-val="평창">⛷️ 평창</span>
+          </div>
+        </div>
+
+        <!-- 🇯🇵 일본 -->
+        <div class="prm-city-panel" data-country-panel="일본">
+          <div class="prm-group-title">🗾 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="도쿄">🗼 도쿄</span>
+            <span class="prm-chip" data-val="오사카">🏯 오사카</span>
+            <span class="prm-chip" data-val="교토">⛩️ 교토</span>
+            <span class="prm-chip" data-val="후쿠오카">🍜 후쿠오카</span>
+            <span class="prm-chip" data-val="삿포로">❄️ 삿포로</span>
+            <span class="prm-chip" data-val="나고야">🏙️ 나고야</span>
+            <span class="prm-chip" data-val="나라">🦌 나라</span>
+            <span class="prm-chip" data-val="오키나와">🏝️ 오키나와</span>
+          </div>
+        </div>
+
+        <!-- 🇺🇸 미국 -->
+        <div class="prm-city-panel" data-country-panel="미국">
+          <div class="prm-group-title">🗽 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="뉴욕">🗽 뉴욕</span>
+            <span class="prm-chip" data-val="로스앤젤레스">🎬 LA</span>
+            <span class="prm-chip" data-val="샌프란시스코">🌉 샌프란시스코</span>
+            <span class="prm-chip" data-val="라스베이거스">🎰 라스베이거스</span>
+            <span class="prm-chip" data-val="하와이">🌺 하와이</span>
+            <span class="prm-chip" data-val="시카고">🏙️ 시카고</span>
+            <span class="prm-chip" data-val="마이애미">🏖️ 마이애미</span>
+            <span class="prm-chip" data-val="시애틀">☕ 시애틀</span>
+          </div>
+        </div>
+
+        <!-- 🇫🇷 프랑스 -->
+        <div class="prm-city-panel" data-country-panel="프랑스">
+          <div class="prm-group-title">🥐 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="파리">🗼 파리</span>
+            <span class="prm-chip" data-val="니스">🌊 니스</span>
+            <span class="prm-chip" data-val="리옹">🍷 리옹</span>
+            <span class="prm-chip" data-val="마르세유">⛵ 마르세유</span>
+            <span class="prm-chip" data-val="보르도">🍾 보르도</span>
+            <span class="prm-chip" data-val="몽생미셸">🏰 몽생미셸</span>
+          </div>
+        </div>
+
+        <!-- 🇮🇹 이탈리아 -->
+        <div class="prm-city-panel" data-country-panel="이탈리아">
+          <div class="prm-group-title">🍕 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="로마">🏛️ 로마</span>
+            <span class="prm-chip" data-val="피렌체">🎨 피렌체</span>
+            <span class="prm-chip" data-val="베네치아">🚣 베네치아</span>
+            <span class="prm-chip" data-val="밀라노">👗 밀라노</span>
+            <span class="prm-chip" data-val="나폴리">🍕 나폴리</span>
+            <span class="prm-chip" data-val="아말피">🌊 아말피</span>
+            <span class="prm-chip" data-val="시칠리아">🌋 시칠리아</span>
+          </div>
+        </div>
+
+        <!-- 🇪🇸 스페인 -->
+        <div class="prm-city-panel" data-country-panel="스페인">
+          <div class="prm-group-title">💃 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="바르셀로나">🏟️ 바르셀로나</span>
+            <span class="prm-chip" data-val="마드리드">🎭 마드리드</span>
+            <span class="prm-chip" data-val="세비야">💃 세비야</span>
+            <span class="prm-chip" data-val="그라나다">🏰 그라나다</span>
+            <span class="prm-chip" data-val="발렌시아">🍊 발렌시아</span>
+            <span class="prm-chip" data-val="이비자">🎵 이비자</span>
+          </div>
+        </div>
+
+        <!-- 🇹🇭 태국 -->
+        <div class="prm-city-panel" data-country-panel="태국">
+          <div class="prm-group-title">🌴 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="방콕">🛕 방콕</span>
+            <span class="prm-chip" data-val="치앙마이">🐘 치앙마이</span>
+            <span class="prm-chip" data-val="푸켓">🏖️ 푸켓</span>
+            <span class="prm-chip" data-val="코사무이">🌺 코사무이</span>
+            <span class="prm-chip" data-val="파타야">🌊 파타야</span>
+            <span class="prm-chip" data-val="끄라비">🧗 끄라비</span>
+          </div>
+        </div>
+
+        <!-- 🇻🇳 베트남 -->
+        <div class="prm-city-panel" data-country-panel="베트남">
+          <div class="prm-group-title">🍜 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="하노이">🏛️ 하노이</span>
+            <span class="prm-chip" data-val="호치민">🛵 호치민</span>
+            <span class="prm-chip" data-val="다낭">🌊 다낭</span>
+            <span class="prm-chip" data-val="호이안">🏮 호이안</span>
+            <span class="prm-chip" data-val="나트랑">🏖️ 나트랑</span>
+            <span class="prm-chip" data-val="달랏">🌸 달랏</span>
+            <span class="prm-chip" data-val="푸꾸옥">🏝️ 푸꾸옥</span>
+          </div>
+        </div>
+
+        <!-- 🇸🇬 싱가포르 -->
+        <div class="prm-city-panel" data-country-panel="싱가포르">
+          <div class="prm-group-title">🦁 주요 지구</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="마리나베이">🌃 마리나베이</span>
+            <span class="prm-chip" data-val="오차드">🛍️ 오차드</span>
+            <span class="prm-chip" data-val="센토사">🎡 센토사</span>
+            <span class="prm-chip" data-val="차이나타운">🏮 차이나타운</span>
+            <span class="prm-chip" data-val="클락키">🍹 클락키</span>
+          </div>
+        </div>
+
+        <!-- 🇦🇺 호주 -->
+        <div class="prm-city-panel" data-country-panel="호주">
+          <div class="prm-group-title">🦘 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="시드니">🌉 시드니</span>
+            <span class="prm-chip" data-val="멜버른">☕ 멜버른</span>
+            <span class="prm-chip" data-val="브리즈번">🌞 브리즈번</span>
+            <span class="prm-chip" data-val="골드코스트">🏄 골드코스트</span>
+            <span class="prm-chip" data-val="케언즈">🐠 케언즈</span>
+            <span class="prm-chip" data-val="퍼스">🌅 퍼스</span>
+          </div>
+        </div>
+
+        <!-- 🇬🇧 영국 -->
+        <div class="prm-city-panel" data-country-panel="영국">
+          <div class="prm-group-title">☂️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="런던">🎡 런던</span>
+            <span class="prm-chip" data-val="에든버러">🏰 에든버러</span>
+            <span class="prm-chip" data-val="옥스퍼드">🎓 옥스퍼드</span>
+            <span class="prm-chip" data-val="바스">🛁 바스</span>
+            <span class="prm-chip" data-val="맨체스터">⚽ 맨체스터</span>
+          </div>
+        </div>
+
+        <!-- 🇹🇷 튀르키예 -->
+        <div class="prm-city-panel" data-country-panel="튀르키예">
+          <div class="prm-group-title">🕌 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="이스탄불">🕌 이스탄불</span>
+            <span class="prm-chip" data-val="카파도키아">🎈 카파도키아</span>
+            <span class="prm-chip" data-val="안탈리아">🏖️ 안탈리아</span>
+            <span class="prm-chip" data-val="에페소스">🏛️ 에페소스</span>
+            <span class="prm-chip" data-val="파묵칼레">♨️ 파묵칼레</span>
+          </div>
+        </div>
+
+        <!-- 🇨🇭 스위스 -->
+        <div class="prm-city-panel" data-country-panel="스위스">
+          <div class="prm-group-title">🏔️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="취리히">🏙️ 취리히</span>
+            <span class="prm-chip" data-val="제네바">🕊️ 제네바</span>
+            <span class="prm-chip" data-val="루체른">🌉 루체른</span>
+            <span class="prm-chip" data-val="인터라켄">🏔️ 인터라켄</span>
+            <span class="prm-chip" data-val="체르마트">⛷️ 체르마트</span>
+          </div>
+        </div>
+
+        <!-- 🇬🇷 그리스 -->
+        <div class="prm-city-panel" data-country-panel="그리스">
+          <div class="prm-group-title">🏛️ 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="아테네">🏛️ 아테네</span>
+            <span class="prm-chip" data-val="산토리니">🌅 산토리니</span>
+            <span class="prm-chip" data-val="미코노스">💃 미코노스</span>
+            <span class="prm-chip" data-val="크레타">🫒 크레타</span>
+            <span class="prm-chip" data-val="로도스">🏰 로도스</span>
+          </div>
+        </div>
+
+        <!-- 🇵🇹 포르투갈 -->
+        <div class="prm-city-panel" data-country-panel="포르투갈">
+          <div class="prm-group-title">🐟 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="리스본">🚋 리스본</span>
+            <span class="prm-chip" data-val="포르투">🍷 포르투</span>
+            <span class="prm-chip" data-val="신트라">🏰 신트라</span>
+            <span class="prm-chip" data-val="알가르베">🏖️ 알가르베</span>
+          </div>
+        </div>
+
+        <!-- 🇨🇦 캐나다 -->
+        <div class="prm-city-panel" data-country-panel="캐나다">
+          <div class="prm-group-title">🍁 인기 도시</div>
+          <div class="prm-chips">
+            <span class="prm-chip" data-val="밴쿠버">🌲 밴쿠버</span>
+            <span class="prm-chip" data-val="토론토">🏙️ 토론토</span>
+            <span class="prm-chip" data-val="퀘벡시티">🏰 퀘벡시티</span>
+            <span class="prm-chip" data-val="밴프">🏔️ 밴프</span>
+            <span class="prm-chip" data-val="몬트리올">🎶 몬트리올</span>
+          </div>
+        </div>
+
+      </div><!-- /prm-dest-cities -->
+    </div><!-- /prm-body -->
+  </div><!-- /prm-sheet -->
+</div><!-- /plan-dest-modal -->
+</html>

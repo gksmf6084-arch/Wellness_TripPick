@@ -1,0 +1,1114 @@
+/* ============================================================
+   TRIPPICK — WELLNESS SEARCH UI  v3.0
+   글래스모피즘 + 네온 민트 + 영양 뱃지 + 코인 리워드
+   다크모드 완전 지원
+   ============================================================ */
+
+/* ──────────────────────────────────────────────────────────
+   0. CSS 변수 (웰니스 컬러 팔레트)
+   ────────────────────────────────────────────────────────── */
+:root {
+  --ws-mint:          #43CFBB;
+  --ws-mint-glow:     rgba(67,207,187,0.45);
+  --ws-mint-soft:     rgba(67,207,187,0.12);
+  --ws-mint-border:   rgba(67,207,187,0.35);
+  --ws-dark-bg:       rgba(10,22,40,0.85);
+  --ws-card-bg:       rgba(255,255,255,0.055);
+  --ws-card-border:   rgba(255,255,255,0.12);
+  --ws-text-primary:  #f0f6ff;
+  --ws-text-secondary:#9ab0c8;
+  --ws-text-muted:    #5a7a96;
+  --ws-radius-lg:     18px;
+  --ws-radius-md:     12px;
+  --ws-radius-sm:     8px;
+  --ws-shadow-card:   0 8px 32px rgba(0,0,0,0.35);
+}
+
+html:not(.dark-mode) {
+  --ws-card-bg:       rgba(255,255,255,0.80);
+  --ws-card-border:   rgba(0,0,0,0.08);
+  --ws-text-primary:  #0a1628;
+  --ws-text-secondary:#3d5a73;
+  --ws-text-muted:    #7a92a8;
+  --ws-shadow-card:   0 4px 24px rgba(0,0,0,0.12);
+}
+
+/* ──────────────────────────────────────────────────────────
+   1. 웰니스 검색 루트 컨테이너
+   ────────────────────────────────────────────────────────── */
+.ws-search-root {
+  width: 100%;
+  min-height: 100%;
+  padding: 0 0 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-x: hidden;
+}
+
+/* ──────────────────────────────────────────────────────────
+   2. 검색 헤더
+   ────────────────────────────────────────────────────────── */
+.ws-search-header {
+  padding: 28px 20px 12px;
+  text-align: center;
+}
+.ws-search-header-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--ws-mint-soft);
+  border: 1px solid var(--ws-mint-border);
+  border-radius: 50px;
+  padding: 4px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ws-mint);
+  letter-spacing: 0.03em;
+  margin-bottom: 12px;
+}
+.ws-search-header h1 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.ws-search-header p {
+  font-size: 0.82rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.5;
+}
+
+/* ──────────────────────────────────────────────────────────
+   3. 검색 입력 박스
+   ────────────────────────────────────────────────────────── */
+.ws-search-box-wrap {
+  padding: 0 16px 16px;
+  position: relative;
+}
+
+/* ──────────────────────────────────────────────────────────
+   ※ 구 출발지 배지 (ws-route-wrap으로 교체됨 — 스타일 정리)
+   ────────────────────────────────────────────────────────── */
+/* .ws-departure-badge, .ws-change-btn — 제거됨 */
+
+/* ──────────────────────────────────────────────────────────
+   출발지 / 목적지 라우트 선택 UI (날짜 팝업 패턴과 동일)
+   ────────────────────────────────────────────────────────── */
+
+/* ── 라우트 래퍼 ── */
+.ws-route-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding: 12px 16px 8px;
+  z-index: 10;
+}
+
+/* ── 개별 필드 (날짜 .date-field 패턴) ── */
+.ws-route-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid var(--ws-card-border);
+  border-radius: var(--ws-radius-md);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  user-select: none;
+  -webkit-user-select: none;
+  min-width: 0;
+}
+.ws-route-field:hover {
+  border-color: var(--ws-mint-border);
+  box-shadow: 0 0 0 3px var(--ws-mint-soft);
+}
+.ws-route-field.ws-field-open {
+  border-color: var(--ws-mint-border);
+  box-shadow: 0 0 0 3px var(--ws-mint-soft);
+  background: rgba(67,207,187,0.06);
+}
+
+/* ── 필드 텍스트 묶음 ── */
+.ws-route-field-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ws-route-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--ws-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.ws-route-val {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+.ws-route-val.ws-val-placeholder {
+  color: var(--ws-text-muted);
+  font-weight: 600;
+}
+
+/* ── 라우트 점/아이콘 ── */
+.ws-route-dot {
+  font-size: 0.65rem;
+  flex-shrink: 0;
+}
+.ws-dot-origin { color: var(--ws-mint); }
+.ws-dot-dest   { color: #f59e0b; }
+
+/* ── 화살표 아이콘 ── */
+.ws-route-arrow {
+  font-size: 0.65rem;
+  color: var(--ws-text-muted);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.ws-route-field.ws-field-open .ws-route-arrow {
+  transform: rotate(180deg);
+  color: var(--ws-mint);
+}
+
+/* ── 가운데 구분자 화살표 ── */
+.ws-route-divider {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 0 6px;
+  font-size: 1rem;
+  color: var(--ws-text-muted);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ══ 팝업 (calendar-popup 패턴) ══ */
+.ws-route-popup {
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 16px;
+  right: 16px;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1.5px solid var(--ws-card-border);
+  border-radius: var(--ws-radius-lg);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.45), 0 0 0 1px rgba(67,207,187,0.08);
+  z-index: 200;
+  overflow: hidden;
+
+  /* 닫힌 상태 */
+  opacity: 0;
+  transform: translateY(-8px) scaleY(0.96);
+  transform-origin: top center;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-height: 0;
+}
+.ws-route-popup.ws-popup-open {
+  opacity: 1;
+  transform: translateY(0) scaleY(1);
+  pointer-events: auto;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/* ── 팝업 헤더 ── */
+.ws-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 10px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+  border-bottom: 1px solid var(--ws-card-border);
+  position: sticky;
+  top: 0;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  z-index: 1;
+}
+.ws-popup-close {
+  background: none;
+  border: none;
+  color: var(--ws-text-muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+  line-height: 1;
+}
+.ws-popup-close:hover {
+  background: rgba(255,255,255,0.1);
+  color: var(--ws-text-primary);
+}
+
+/* ── 팝업 본문 ── */
+.ws-popup-body {
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ── 나라 선택 그리드 ── */
+.ws-popup-country-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-country-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--ws-card-bg);
+  border: 1.5px solid var(--ws-card-border);
+  border-radius: 50px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ws-text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ws-country-btn:hover {
+  border-color: var(--ws-mint-border);
+  color: var(--ws-mint);
+  background: var(--ws-mint-soft);
+}
+.ws-country-btn.active {
+  background: var(--ws-mint-soft);
+  border-color: var(--ws-mint);
+  color: var(--ws-mint);
+  box-shadow: 0 0 10px var(--ws-mint-soft);
+}
+
+/* ── 그룹 제목 ── */
+.ws-popup-group-title {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ws-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+  margin-top: 4px;
+}
+
+/* ── 도시 칩 래퍼 ── */
+.ws-popup-city-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── 도시 칩 묶음 ── */
+.ws-popup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ws-popup-chips:last-child {
+  margin-bottom: 0;
+}
+
+/* ── 개별 도시 칩 (ws-pc) ── */
+.ws-pc {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--ws-card-border);
+  border-radius: 50px;
+  padding: 5px 11px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+}
+.ws-pc:hover {
+  border-color: var(--ws-mint-border);
+  color: var(--ws-mint);
+  background: var(--ws-mint-soft);
+  transform: translateY(-1px);
+}
+.ws-pc.active {
+  background: var(--ws-mint-soft);
+  border-color: var(--ws-mint);
+  color: var(--ws-mint);
+  font-weight: 800;
+  box-shadow: 0 0 8px var(--ws-mint-soft);
+}
+
+/* ── 해외 칩 묶음 (나라 선택시 표시) ── */
+.ws-overseas-chips {
+  margin-top: 4px;
+}
+
+/* ── 라이트 모드 조정 ── */
+html:not(.dark-mode) .ws-route-popup {
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18), 0 0 0 1px rgba(67,207,187,0.1);
+}
+html:not(.dark-mode) .ws-popup-header {
+  background: rgba(255,255,255,0.92);
+}
+html:not(.dark-mode) .ws-pc {
+  background: rgba(0,0,0,0.03);
+}
+html:not(.dark-mode) .ws-country-btn {
+  background: rgba(0,0,0,0.03);
+}
+
+/* ── 팝업 스크롤바 ── */
+.ws-route-popup::-webkit-scrollbar { width: 4px; }
+.ws-route-popup::-webkit-scrollbar-track { background: transparent; }
+.ws-route-popup::-webkit-scrollbar-thumb {
+  background: rgba(67,207,187,0.3);
+  border-radius: 4px;
+}
+
+.ws-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1.5px solid var(--ws-card-border);
+  border-radius: var(--ws-radius-lg);
+  padding: 10px 14px;
+  box-shadow: var(--ws-shadow-card);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.ws-search-box:focus-within {
+  border-color: var(--ws-mint-border);
+  box-shadow: 0 0 0 3px var(--ws-mint-soft), var(--ws-shadow-card);
+}
+.ws-search-icon {
+  color: var(--ws-text-muted);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+#ws-search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 0.9rem;
+  color: var(--ws-text-primary);
+  font-family: 'Pretendard', 'Inter', sans-serif;
+  min-width: 0;
+}
+#ws-search-input::placeholder {
+  color: var(--ws-text-muted);
+  font-size: 0.83rem;
+}
+#ws-search-btn {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--ws-mint) 0%, #2dd4bf 100%);
+  border: none;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0a1628;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 0 14px var(--ws-mint-glow), 0 2px 6px rgba(67,207,187,0.25);
+  transition: transform 0.15s, box-shadow 0.15s;
+  white-space: nowrap;
+}
+#ws-search-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 22px var(--ws-mint-glow), 0 4px 12px rgba(67,207,187,0.35);
+}
+#ws-search-btn:active {
+  transform: translateY(0);
+}
+
+/* ──────────────────────────────────────────────────────────
+   4. 퀵 칩 섹션
+   ────────────────────────────────────────────────────────── */
+.ws-quick-section {
+  padding: 0 16px 20px;
+}
+.ws-quick-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ws-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ws-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ws-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--ws-card-border);
+  border-radius: 50px;
+  padding: 6px 13px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ws-quick-chip:hover,
+.ws-quick-chip--active {
+  background: var(--ws-mint-soft);
+  border-color: var(--ws-mint-border);
+  color: var(--ws-mint);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 10px var(--ws-mint-soft);
+}
+
+/* ──────────────────────────────────────────────────────────
+   5. 결과 없음 / 플레이스홀더
+   ────────────────────────────────────────────────────────── */
+.ws-no-result {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  text-align: center;
+  gap: 12px;
+}
+.ws-no-result-emoji {
+  font-size: 3rem;
+  line-height: 1;
+}
+.ws-no-result h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ws-text-primary);
+}
+.ws-no-result p {
+  font-size: 0.82rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.5;
+}
+.ws-no-query {
+  color: var(--ws-mint);
+  font-weight: 700;
+}
+.ws-no-result-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+.ws-no-hint-chip {
+  background: var(--ws-mint-soft);
+  border: 1px solid var(--ws-mint-border);
+  border-radius: 50px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ws-mint);
+}
+
+.ws-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  gap: 14px;
+  text-align: center;
+}
+.ws-placeholder-icon {
+  font-size: 3.5rem;
+  line-height: 1;
+  opacity: 0.8;
+}
+.ws-placeholder-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ws-text-primary);
+}
+.ws-placeholder-sub {
+  font-size: 0.82rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.5;
+}
+.ws-placeholder-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 6px;
+}
+.ws-placeholder-theme-tag {
+  background: var(--ws-card-bg);
+  border: 1px solid var(--ws-card-border);
+  border-radius: 50px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+}
+
+/* ──────────────────────────────────────────────────────────
+   6. 결과 영역 (ws-result-area)
+   ────────────────────────────────────────────────────────── */
+.ws-result-area {
+  padding: 0 16px;
+  transition: opacity 0.45s ease;
+}
+
+/* ──────────────────────────────────────────────────────────
+   7. 테마 헤더 배너
+   ────────────────────────────────────────────────────────── */
+.ws-theme-banner {
+  border-radius: var(--ws-radius-lg);
+  padding: 20px;
+  margin-bottom: 16px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--ws-shadow-card);
+}
+.ws-banner-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ws-theme-icon-wrap {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  background: rgba(255,255,255,0.08);
+  border-radius: var(--ws-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.ws-banner-info {
+  flex: 1;
+  min-width: 0;
+}
+.ws-theme-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid;
+  border-radius: 50px;
+  padding: 2px 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-bottom: 5px;
+}
+.ws-theme-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+  line-height: 1.35;
+  margin: 0;
+}
+.ws-coin-total-badge {
+  flex-shrink: 0;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--ws-radius-md);
+  padding: 8px 12px;
+  text-align: center;
+  min-width: 72px;
+}
+.ws-coin-total-icon {
+  font-size: 1.2rem;
+  display: block;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.ws-coin-total-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.ws-coin-total-label {
+  font-size: 0.6rem;
+  color: var(--ws-text-muted);
+  font-weight: 600;
+}
+.ws-coin-total-num {
+  font-size: 1.1rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.ws-coin-total-unit {
+  font-size: 0.62rem;
+  color: var(--ws-text-muted);
+  font-weight: 600;
+}
+.ws-theme-desc {
+  font-size: 0.8rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.ws-theme-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ws-stat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+}
+
+/* ──────────────────────────────────────────────────────────
+   8. 장소 카드 리스트
+   ────────────────────────────────────────────────────────── */
+.ws-place-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+/* ──────────────────────────────────────────────────────────
+   9. 개별 장소 카드 (핵심 UI)
+   ────────────────────────────────────────────────────────── */
+.ws-place-card {
+  display: flex;
+  gap: 0;
+  background: var(--ws-card-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--ws-card-border);
+  border-radius: var(--ws-radius-lg);
+  overflow: hidden;
+  box-shadow: var(--ws-shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  /* 등장 애니메이션 초기 상태 */
+  opacity: 0;
+  transform: translateY(16px);
+}
+.ws-card-enter {
+  animation: wsCardSlideIn 0.5s ease forwards;
+}
+@keyframes wsCardSlideIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ws-place-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+
+/* ── 왼쪽 스텝 패널 ── */
+.ws-card-step {
+  flex-shrink: 0;
+  width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 8px;
+  border-right: 1px solid var(--ws-card-border);
+}
+.ws-step-num {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.ws-step-emoji {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.ws-step-type {
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* ── 중앙 본문 ── */
+.ws-card-body {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ws-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ws-place-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+  margin: 0;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-place-location {
+  font-size: 0.72rem;
+  color: var(--ws-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ws-place-desc {
+  font-size: 0.76rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── 영양/인증 뱃지 행 (글래스모피즘) ── */
+.ws-badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ws-badge {
+  display: inline-flex;
+  align-items: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 50px;
+  padding: 3px 9px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border: 1px solid;
+}
+
+/* ── 평점 + 가격 메타 ── */
+.ws-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ws-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ws-stars {
+  color: #f59e0b;
+  font-size: 0.72rem;
+  letter-spacing: -1px;
+}
+.ws-rating-num {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ws-text-primary);
+}
+.ws-review-count {
+  font-size: 0.68rem;
+  color: var(--ws-text-muted);
+}
+.ws-price {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ── 오른쪽 예약/리워드 패널 ── */
+.ws-card-action {
+  flex-shrink: 0;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-left: 1px solid var(--ws-card-border);
+}
+
+/* ═══ 네온 민트 [바로 예약] 버튼 ═══ */
+.ws-reserve-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #43CFBB 0%, #2dd4bf 100%);
+  box-shadow:
+    0 0 18px rgba(67,207,187,0.45),
+    0 2px 8px rgba(67,207,187,0.25);
+  border: none;
+  border-radius: var(--ws-radius-md);
+  padding: 9px 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #0a1628;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.25s;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+.ws-reserve-btn i {
+  font-size: 0.9rem;
+}
+.ws-reserve-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 0 28px rgba(67,207,187,0.65),
+    0 4px 14px rgba(67,207,187,0.35);
+}
+.ws-reserve-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+.ws-reserve-btn:disabled,
+.ws-reserve-btn--done {
+  cursor: default;
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%) !important;
+  box-shadow: 0 0 18px rgba(34,197,94,0.45) !important;
+}
+
+/* ═══ 코인 리워드 안내 문구 ═══ */
+.ws-coin-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+}
+.ws-coin-icon-sm {
+  color: #43CFBB;
+  font-size: 0.75rem;
+}
+.ws-coin-text {
+  font-size: 0.6rem;
+  color: var(--ws-text-muted);
+  line-height: 1.4;
+  text-align: center;
+}
+.ws-coin-text strong {
+  color: #43CFBB;
+  font-weight: 800;
+  font-size: 0.63rem;
+  display: block;
+  margin-top: 1px;
+}
+
+/* ──────────────────────────────────────────────────────────
+   10. 완주 리워드 배너
+   ────────────────────────────────────────────────────────── */
+.ws-reward-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(67,207,187,0.08);
+  border: 1px solid;
+  border-radius: var(--ws-radius-lg);
+  padding: 18px 20px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  margin-bottom: 20px;
+}
+.ws-reward-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ws-reward-trophy {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.ws-reward-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ws-reward-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ws-text-primary);
+}
+.ws-reward-desc {
+  font-size: 0.75rem;
+  color: var(--ws-text-secondary);
+  line-height: 1.4;
+}
+.ws-reward-right {
+  flex-shrink: 0;
+  text-align: center;
+}
+.ws-reward-coin-num {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #43CFBB;
+  line-height: 1.1;
+}
+.ws-reward-coin-unit {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ws-text-muted);
+}
+
+/* ──────────────────────────────────────────────────────────
+   11. 토스트 알림
+   ────────────────────────────────────────────────────────── */
+.ws-toast {
+  position: fixed;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(10,22,40,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(67,207,187,0.35);
+  border-radius: 50px;
+  padding: 11px 22px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #f0f6ff;
+  white-space: nowrap;
+  z-index: 9998;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  max-width: calc(100vw - 48px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.45), 0 0 16px rgba(67,207,187,0.2);
+}
+.ws-toast--show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.ws-toast--hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px);
+}
+
+/* ──────────────────────────────────────────────────────────
+   12. 코인 파티클 (JS에서 inline style로 제어)
+   ────────────────────────────────────────────────────────── */
+.ws-coin-particle {
+  user-select: none;
+  -webkit-user-select: none;
+  line-height: 1;
+}
+
+/* ──────────────────────────────────────────────────────────
+   13. 라이트 모드 조정
+   ────────────────────────────────────────────────────────── */
+html:not(.dark-mode) .ws-theme-icon-wrap {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(0,0,0,0.08);
+}
+html:not(.dark-mode) .ws-coin-total-badge {
+  background: rgba(0,0,0,0.03);
+  border-color: rgba(0,0,0,0.08);
+}
+html:not(.dark-mode) .ws-card-step {
+  border-right-color: rgba(0,0,0,0.07);
+}
+html:not(.dark-mode) .ws-card-action {
+  border-left-color: rgba(0,0,0,0.07);
+}
+html:not(.dark-mode) .ws-reward-banner {
+  background: rgba(67,207,187,0.06);
+}
+html:not(.dark-mode) .ws-toast {
+  background: rgba(255,255,255,0.95);
+  color: #0a1628;
+  border-color: rgba(67,207,187,0.4);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18), 0 0 16px rgba(67,207,187,0.15);
+}
+
+/* ──────────────────────────────────────────────────────────
+   14. 반응형 (매우 좁은 화면)
+   ────────────────────────────────────────────────────────── */
+@media (max-width: 360px) {
+  .ws-place-name {
+    font-size: 0.82rem;
+  }
+  .ws-card-step {
+    width: 50px;
+  }
+  .ws-card-action {
+    width: 82px;
+  }
+  .ws-reserve-btn {
+    font-size: 0.7rem;
+    padding: 8px 4px;
+  }
+  .ws-coin-text {
+    font-size: 0.56rem;
+  }
+  .ws-theme-title {
+    font-size: 0.88rem;
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   15. 스크롤바 (결과 영역 내)
+   ────────────────────────────────────────────────────────── */
+.ws-search-root::-webkit-scrollbar { width: 4px; }
+.ws-search-root::-webkit-scrollbar-track { background: transparent; }
+.ws-search-root::-webkit-scrollbar-thumb {
+  background: rgba(67,207,187,0.3);
+  border-radius: 4px;
+}

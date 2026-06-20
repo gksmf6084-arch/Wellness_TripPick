@@ -1,0 +1,415 @@
+/* ================================================================
+   TRIPPICK — BOOKMARK (찜하기) 스타일
+   ✅ 기존 파일 무수정 — 오직 UI 오버레이 요소만 정의
+   ================================================================ */
+
+/* ────────────────────────────────────────────────
+   1. 하트 버튼 (tl-card 위 오버레이)
+   ──────────────────────────────────────────────── */
+.bm-heart-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+              background 0.18s ease,
+              box-shadow 0.18s ease;
+  outline: none;
+  padding: 0;
+  line-height: 1;
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 다크모드 */
+.dark-mode .bm-heart-btn {
+  background: rgba(30, 30, 50, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.bm-heart-btn:hover {
+  transform: scale(1.15);
+  background: rgba(255, 255, 255, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.dark-mode .bm-heart-btn:hover {
+  background: rgba(40, 40, 65, 1);
+}
+
+/* 찜 완료 상태 */
+.bm-heart-btn.bm-active {
+  background: #ff4d6d;
+  box-shadow: 0 2px 10px rgba(255, 77, 109, 0.45);
+}
+
+.dark-mode .bm-heart-btn.bm-active {
+  background: #ff4d6d;
+}
+
+.bm-heart-btn.bm-active:hover {
+  background: #e8365d;
+}
+
+/* 하트 아이콘 */
+.bm-heart-btn .bm-heart-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+}
+
+/* 찜 완료시 아이콘 펄스 */
+.bm-heart-btn.bm-active .bm-heart-icon {
+  transform: scale(1.1);
+}
+
+/* 클릭 애니메이션 */
+@keyframes bm-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.45); }
+  70%  { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+.bm-heart-btn.bm-pop {
+  animation: bm-pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* tl-card에 relative 확보 (inline style 대신 클래스로) */
+.tl-card.bm-card-wrap {
+  position: relative;
+}
+
+/* ────────────────────────────────────────────────
+   2. 찜 탭 — 전체 레이아웃
+   ──────────────────────────────────────────────── */
+.bm-tab-wrap {
+  padding: 0 0 80px;
+  min-height: 100%;
+  background: var(--bg, #f7f8ff);
+}
+
+/* 상단 헤더 */
+.bm-tab-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 12px;
+  border-bottom: 1px solid var(--border, rgba(108, 99, 255, 0.1));
+  background: var(--bg-card, #fff);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.bm-tab-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text, #1a1a2e);
+}
+
+.bm-tab-title-icon {
+  font-size: 1.2rem;
+}
+
+.bm-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4d6d;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  padding: 0 5px;
+  line-height: 1;
+}
+
+.bm-tab-clear-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--border, rgba(108, 99, 255, 0.15));
+  border-radius: 20px;
+  background: transparent;
+  color: var(--text-muted, #666);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+
+.bm-tab-clear-btn:hover {
+  background: #ff4d6d;
+  border-color: #ff4d6d;
+  color: #fff;
+}
+
+/* ────────────────────────────────────────────────
+   3. 찜 목록 — 빈 상태
+   ──────────────────────────────────────────────── */
+.bm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 24px;
+  text-align: center;
+  gap: 12px;
+}
+
+.bm-empty-icon {
+  font-size: 3rem;
+  opacity: 0.35;
+}
+
+.bm-empty-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text, #1a1a2e);
+  opacity: 0.6;
+}
+
+.bm-empty-sub {
+  font-size: 0.83rem;
+  color: var(--text-muted, #888);
+  line-height: 1.5;
+}
+
+.bm-empty-hint {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  background: rgba(255, 77, 109, 0.08);
+  border: 1px solid rgba(255, 77, 109, 0.18);
+  color: #ff4d6d;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* ────────────────────────────────────────────────
+   4. 찜 카드 목록
+   ──────────────────────────────────────────────── */
+.bm-list {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bm-card {
+  background: var(--bg-card, #fff);
+  border-radius: 16px;
+  border: 1px solid var(--border, rgba(108, 99, 255, 0.1));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: transform 0.18s, box-shadow 0.18s;
+  animation: bm-card-in 0.28s ease both;
+}
+
+@keyframes bm-card-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.bm-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09);
+}
+
+/* 카드 상단 줄 */
+.bm-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 10px;
+}
+
+.bm-card-emoji {
+  font-size: 1.6rem;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(108, 99, 255, 0.07);
+}
+
+.bm-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.bm-card-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text, #1a1a2e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bm-card-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted, #888);
+  margin-top: 2px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bm-card-remove {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 77, 109, 0.1);
+  border: none;
+  border-radius: 50%;
+  color: #ff4d6d;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.18s, transform 0.18s;
+}
+
+.bm-card-remove:hover {
+  background: #ff4d6d;
+  color: #fff;
+  transform: scale(1.1);
+}
+
+/* 카드 하단 줄 */
+.bm-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px 12px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bm-card-vibe {
+  font-size: 0.75rem;
+  color: var(--primary, #6c63ff);
+  background: rgba(108, 99, 255, 0.07);
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 65%;
+}
+
+.bm-card-cost {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text, #1a1a2e);
+}
+
+.bm-card-cost.bm-free {
+  color: #22c55e;
+}
+
+/* 저장 시각 */
+.bm-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border, rgba(108, 99, 255, 0.06));
+  font-size: 0.72rem;
+  color: var(--text-muted, #aaa);
+  background: var(--bg, #f7f8ff);
+}
+
+.bm-card-dest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(108, 99, 255, 0.08);
+  color: var(--primary, #6c63ff);
+  border-radius: 8px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* ────────────────────────────────────────────────
+   5. 찜 알림 배지 (하단 네비)
+   ──────────────────────────────────────────────── */
+.bm-nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 14px;
+  height: 14px;
+  background: #ff4d6d;
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  border-radius: 7px;
+  padding: 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(255, 77, 109, 0.5);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bm-nav-badge.bm-badge-pop {
+  animation: bm-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ────────────────────────────────────────────────
+   6. 토스트 (찜 성공/해제)
+   ──────────────────────────────────────────────── */
+.bm-toast {
+  position: fixed;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(30, 30, 50, 0.92);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 99999;
+  opacity: 0;
+  transition: opacity 0.22s, transform 0.22s;
+  pointer-events: none;
+  backdrop-filter: blur(10px);
+}
+
+.bm-toast.bm-toast-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
